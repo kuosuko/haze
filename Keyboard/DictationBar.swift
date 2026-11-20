@@ -21,7 +21,7 @@ struct DictationBar: View {
                 }
                 RoundButton(systemImage: "mic.fill", label: String(localized: "聽寫"), filled: true, action: model.start)
             case .recording, .working:
-                RoundButton(systemImage: "xmark", label: String(localized: "取消"), filled: false, action: model.cancel)
+                RoundButton(systemImage: "xmark", label: String(localized: "取消"), filled: true, action: model.cancel)
                 if model.phase == .working {
                     HStack(spacing: 8) {
                         ProgressView().controlSize(.small)
