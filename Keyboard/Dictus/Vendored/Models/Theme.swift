@@ -349,6 +349,13 @@ private struct ThemeFactory {
         let bannerText: UIColor
     }
 
+    /// Stick: how much of each key is opaque on iOS 26 and later. Letter keys
+    /// stay readable; shift, delete and the like recede further.
+    private static let lightKeyAlpha: CGFloat = 0.55
+    private static let lightSpecialKeyAlpha: CGFloat = 0.3
+    private static let darkKeyAlpha: CGFloat = 0.16
+    private static let darkSpecialKeyAlpha: CGFloat = 0.09
+
     private static func makeColors(for style: ThemeStyle, device: DeviceContext) -> Colors {
         let blueLegacy = UIColor(r: 31, g: 126, b: 249)
 
@@ -357,13 +364,14 @@ private struct ThemeFactory {
                 ? UIColor(r: 103, g: 106, b: 110, a: 0.5)
                 : .clear
 
+            // Stick: translucent keys, so the keyboard's glass shows through.
             let regularKey = style.isLegacy
                 ? UIColor.lightGray.withAlphaComponent(0.4)
-                : UIColor(r: 61, g: 61, b: 61)
+                : UIColor.white.withAlphaComponent(Self.darkKeyAlpha)
 
             let specialKey = style.isLegacy
                 ? UIColor.gray.withAlphaComponent(0.3)
-                : regularKey
+                : UIColor.white.withAlphaComponent(Self.darkSpecialKeyAlpha)
 
             let popup = style.isLegacy
                 ? UIColor(r: 109, g: 109, b: 109)
@@ -387,7 +395,7 @@ private struct ThemeFactory {
                 border: .clear,
                 specialKeyBorder: .clear,
                 keyShadow: keyShadow,
-                shiftActive: specialKey,
+                shiftActive: style.isLegacy ? specialKey : UIColor.white.withAlphaComponent(0.3),
                 shiftTint: .white,
                 popupBorder: .clear,
                 active: activeKeyColor,
@@ -404,7 +412,7 @@ private struct ThemeFactory {
 
             let specialKeyColor = style.isLegacy
                 ? UIColor(r: 171, g: 177, b: 186)
-                : .white
+                : UIColor.white.withAlphaComponent(Self.lightSpecialKeyAlpha)
 
             let popupBorder = style.isLegacy
                 ? UIColor(hue: 0.595, saturation: 0.04, brightness: 0.65, alpha: 1.0)
@@ -419,7 +427,7 @@ private struct ThemeFactory {
                 : UIColor(r: 0, g: 136, b: 255)
 
             return Colors(
-                regularKey: .white,
+                regularKey: style.isLegacy ? .white : UIColor.white.withAlphaComponent(Self.lightKeyAlpha),
                 specialKey: specialKeyColor,
                 popup: .white,
                 background: UIColor(r: 209, g: 212, b: 217, a: 0.0),

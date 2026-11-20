@@ -18,7 +18,18 @@ final class KeyboardViewController: UIInputViewController {
     private var heightConstraint: NSLayoutConstraint?
     private var keyGridHeightConstraint: NSLayoutConstraint?
     private var barBottomConstraint: NSLayoutConstraint?
+    /// Dictus's emoji picker, laid over the key grid while it is open.
+    private var emojiHost: UIHostingController<EmojiPickerView>?
     private var builtNeedsGlobe: Bool?
+    private var builtReservesCorners: Bool?
+
+    /// iOS draws its own globe and dictation keys in the bottom corners. When it
+    /// gives this keyboard (nearly) the whole screen width, those keys land on top
+    /// of the bottom row; when it gives the narrower area between them, they don't.
+    private var reservesSystemCorners: Bool {
+        guard !needsInputModeSwitchKey, let screen = view.window?.windowScene?.screen else { return false }
+        return view.bounds.width > screen.bounds.width * 0.85
+    }
     private var isFirstLayoutPass = true
 
     override func viewDidLoad() {
@@ -33,6 +44,7 @@ final class KeyboardViewController: UIInputViewController {
         let bridge = DictusKeyboardBridge()
         bridge.controller = self
         bridge.suggestionState = suggestionState
+        bridge.onEmojiToggle = { [weak self] in self?.toggleEmoji() }
         self.bridge = bridge
         let taps = SuggestionTaps(suggestionState: suggestionState, bridge: bridge)
         suggestionTaps = taps
@@ -63,8 +75,11 @@ final class KeyboardViewController: UIInputViewController {
     /// is rebuilt when that changes (an external display, an iPad).
     private func installKeyboard() {
         guard let inputView, let barView else { return }
+        closeEmoji()
         keyboard?.removeFromSuperview()
         builtNeedsGlobe = needsInputModeSwitchKey
+        builtReservesCorners = reservesSystemCorners
+        KeyboardLayouts.reservesSystemCorners = reservesSystemCorners
         let keyboard = GiellaKeyboardView(definition: KeyboardLayouts.current(needsGlobe: needsInputModeSwitchKey),
                                           theme: Theme.current(for: traitCollection))
         keyboard.translatesAutoresizingMaskIntoConstraints = false
@@ -118,12 +133,20 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         dictation.stop()
+        closeEmoji()
     }
 
     // MARK: Height
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if builtReservesCorners != nil, builtReservesCorners != reservesSystemCorners {
+            // After this layout pass: rebuilding inside it would lay out again at once.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.builtReservesCorners != self.reservesSystemCorners else { return }
+                self.installKeyboard()
+            }
+        }
         // Installed after the first pass: earlier, the system's own height
         // constraint conflicts with ours and the keyboard flashes at the wrong size.
         guard isFirstLayoutPass else { return }
@@ -161,6 +184,54 @@ final class KeyboardViewController: UIInputViewController {
         if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
             keyboard?.updateTheme(theme: Theme.current(for: traitCollection))
         }
+    }
+
+    // MARK: Emoji
+
+    private func toggleEmoji() {
+        if emojiHost != nil { closeEmoji() } else { openEmoji() }
+    }
+
+    private func openEmoji() {
+        guard let inputView, let keyboard else { return }
+        let size = keyboard.bounds.size
+        let picker = EmojiPickerView(
+            onEmojiInsert: { [weak self] emoji in
+                self?.textDocumentProxy.insertText(emoji)
+                HapticFeedback.keyTapped()
+            },
+            onDelete: { [weak self] in
+                self?.textDocumentProxy.deleteBackward()
+                HapticFeedback.keyTapped()
+            },
+            onDismiss: { [weak self] in self?.closeEmoji() },
+            availableWidth: size.width,
+            availableHeight: size.height
+        )
+        let host = UIHostingController(rootView: picker)
+        host.safeAreaRegions = []
+        host.view.backgroundColor = .clear
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(host)
+        inputView.addSubview(host.view)
+        NSLayoutConstraint.activate([
+            host.view.leadingAnchor.constraint(equalTo: keyboard.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: keyboard.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: keyboard.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: keyboard.bottomAnchor),
+        ])
+        host.didMove(toParent: self)
+        keyboard.isHidden = true
+        emojiHost = host
+    }
+
+    private func closeEmoji() {
+        guard let host = emojiHost else { return }
+        host.willMove(toParent: nil)
+        host.view.removeFromSuperview()
+        host.removeFromParent()
+        emojiHost = nil
+        keyboard?.isHidden = false
     }
 
     // MARK: Host text

@@ -355,16 +355,46 @@ enum KeyboardLayouts {
     /// space bar starts where Apple's does (#877): at 1.5 a tap on the left end of Apple's space
     /// bar opened the emoji picker. The globe row (needsInputModeSwitchKey, App Store 4.4.1)
     /// keeps its 1.5 split: it was not measured against Apple's.
+    /// Stick: set by the keyboard controller when iOS's own globe and dictation
+    /// keys sit inside the keyboard's area rather than beside it (the iPhone Duo's
+    /// outer screen sometimes gives a keyboard the full width).
+    static var reservesSystemCorners = false
+
     private static func bottomRow(lang: SupportedLanguage, needsGlobe: Bool) -> [KeyDefinition] {
-        var row: [KeyDefinition] = needsGlobe ? [globeKey()] : []
-        let sideKeyWidth: CGFloat = needsGlobe ? 1.5 : 1.25
-        row.append(contentsOf: [
+        let emoji = { (width: CGFloat) in
+            KeyDefinition(type: .input(key: emojiKeyGlyph, alternate: nil), size: CGSize(width: width, height: 1))
+        }
+        if !needsGlobe && !reservesSystemCorners {
+            return [
+                KeyDefinition(type: .symbols, size: CGSize(width: 1.25, height: 1)),
+                emoji(1.25),
+                KeyDefinition(type: .spacebar(name: lang.spaceName), size: CGSize(width: 5.5, height: 1)),
+                KeyDefinition(type: .returnkey(name: lang.returnName), size: CGSize(width: 2.0, height: 1)),
+            ]
+        }
+        guard needsGlobe else {
+            // Stick: iOS draws its globe and dictation keys over this row's corners.
+            // The system keyboard leaves those corners empty in its bottom row, so
+            // this row does too (about 1.15 key widths each side, measured on the
+            // system keyboard).
+            let corner = KeyDefinition(type: .spacer, size: CGSize(width: 1.15, height: 1))
+            return [
+                corner,
+                KeyDefinition(type: .symbols, size: CGSize(width: 1.05, height: 1)),
+                emoji(1.05),
+                KeyDefinition(type: .spacebar(name: lang.spaceName), size: CGSize(width: 3.45, height: 1)),
+                KeyDefinition(type: .returnkey(name: lang.returnName), size: CGSize(width: 2.15, height: 1)),
+                corner,
+            ]
+        }
+        let sideKeyWidth: CGFloat = 1.5
+        return [
+            globeKey(),
             KeyDefinition(type: .symbols, size: CGSize(width: sideKeyWidth, height: 1)),
-            // No emoji key: iOS draws its own emoji and globe keys under a third-party keyboard.
-            KeyDefinition(type: .spacebar(name: lang.spaceName), size: CGSize(width: (needsGlobe ? 4.0 : 5.5) + sideKeyWidth, height: 1)),
-            KeyDefinition(type: .returnkey(name: lang.returnName), size: CGSize(width: 2.0, height: 1))
-        ])
-        return row
+            emoji(sideKeyWidth),
+            KeyDefinition(type: .spacebar(name: lang.spaceName), size: CGSize(width: 4.0, height: 1)),
+            KeyDefinition(type: .returnkey(name: lang.returnName), size: CGSize(width: 2.0, height: 1)),
+        ]
     }
 
     // MARK: - Long Press Accents
