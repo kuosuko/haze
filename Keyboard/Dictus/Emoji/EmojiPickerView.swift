@@ -40,11 +40,6 @@ struct EmojiPickerView: View {
 
     private let categories = EmojiStore.categories
 
-    /// Cell width in the search results row.
-    private var emojiCellWidth: CGFloat {
-        (availableWidth - 4) / 8
-    }
-
     // MARK: - Computed data
 
     private var sectionInfos: [CategoryInfo] {
@@ -136,56 +131,59 @@ struct EmojiPickerView: View {
 
     // MARK: - Search mode
 
+    /// Stick: laid out like the system's emoji search. The field, one row
+    /// of results (recents until something is typed), then a keyboard that
+    /// looks like the letter keys.
     @ViewBuilder
     private var searchMode: some View {
-        // Search input bar
         searchInputBar
             .padding(.horizontal, 8)
-            .padding(.top, 2)
-            .padding(.bottom, 1)
+            .padding(.top, 6)
 
-        // Emoji row: recents when empty, results when searching.
-        let emojiRow = searchModeEmojis
-        if emojiRow.isEmpty {
-            Text("No results")
-                .foregroundColor(.secondary)
-                .font(.system(size: 14))
-                .frame(height: 38)
-        } else {
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 2) {
-                    ForEach(Array(emojiRow.enumerated()), id: \.offset) { _, emoji in
-                        Button {
-                            HapticFeedback.keyTapped()
-                            onEmojiInsert(emoji)
-                            RecentEmojis.add(emoji)
-                        } label: {
-                            Text(emoji)
-                                .font(.system(size: 30))
-                                .frame(width: emojiCellWidth, height: 38)
+        let results = searchModeEmojis
+        Group {
+            if results.isEmpty {
+                Text(String(localized: "No Emoji Found"))
+                    .font(.system(size: 15))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) {
+                        ForEach(Array(results.enumerated()), id: \.offset) { _, emoji in
+                            Button {
+                                HapticFeedback.keyTapped()
+                                onEmojiInsert(emoji)
+                                RecentEmojis.add(emoji)
+                            } label: {
+                                RenderedEmoji(emoji: emoji)
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
                         }
                     }
+                    .padding(.horizontal, 6)
                 }
-                .padding(.horizontal, 4)
             }
-            .frame(height: 38)
         }
-
-        Spacer(minLength: 0)
+        .frame(height: 48)
 
         EquatableView(content: MiniSearchKeyboard(
             onCharacter: { searchText.append($0) },
             onDelete: { if !searchText.isEmpty { searchText.removeLast() } },
-            onSpace: { searchText.append(" ") }
+            onSpace: { searchText.append(" ") },
+            onClose: { searchText = ""; isSearchActive = false }
         ))
-        .onChange(of: searchText) { newValue in
+        .frame(maxHeight: .infinity)
+        .onChange(of: searchText) { _, newValue in
             searchTask?.cancel()
             if newValue.isEmpty {
                 filteredEmojis = []
                 return
             }
             searchTask = Task {
-                try? await Task.sleep(nanoseconds: 100_000_000) // 100ms debounce
+                try? await Task.sleep(nanoseconds: 100_000_000)
                 guard !Task.isCancelled else { return }
                 let results = performSearch(query: newValue)
                 guard !Task.isCancelled else { return }
@@ -194,54 +192,42 @@ struct EmojiPickerView: View {
         }
     }
 
-    /// Search bar for search mode with cursor.
+    /// The same capsule as the field on the emoji page, now with what was typed.
     private var searchInputBar: some View {
-        let barWidth = availableWidth - 16 // 8pt margin each side
-        return HStack(spacing: 0) {
+        HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
-                .padding(.trailing, 6)
-
-            // Cursor at the start, then text or placeholder
+                .foregroundStyle(.secondary)
             if searchText.isEmpty {
-                blinkingCursor
-                Text("Search Emoji")
-                    .foregroundColor(.secondary)
+                caret
+                Text(String(localized: "Search Emoji"))
+                    .foregroundStyle(.secondary)
             } else {
                 Text(searchText)
-                    .foregroundColor(.primary)
-                blinkingCursor
+                    .foregroundStyle(.primary)
+                caret
             }
-
             Spacer(minLength: 0)
-
-            // × button: clears text if any, closes search if empty
-            Button {
-                if searchText.isEmpty {
-                    isSearchActive = false
-                } else {
+            if !searchText.isEmpty {
+                Button {
                     searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
                 }
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .foregroundColor(.secondary)
+                .buttonStyle(.plain)
             }
         }
+        .font(.system(size: 16))
         .lineLimit(1)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 5)
-        .frame(width: barWidth)
-        .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color(.systemGray6))
-        )
+        .padding(.horizontal, 10)
+        .frame(height: 34)
+        .background(Capsule().fill(Color.primary.opacity(0.07)))
     }
 
-    private var blinkingCursor: some View {
+    private var caret: some View {
         Rectangle()
             .fill(Color.primary)
-            .frame(width: 2, height: 18)
-            // Stick: a steady caret; no fading in and out.
+            .frame(width: 2, height: 19)
     }
 
     /// Emojis to show in search mode row.
@@ -249,9 +235,6 @@ struct EmojiPickerView: View {
     /// When searching: debounced filtered results.
     private var searchModeEmojis: [String] {
         if searchText.isEmpty {
-            if recentEmojis.isEmpty {
-                return Array(EmojiStore.allEmojis.prefix(30))
-            }
             return recentEmojis
         }
         return filteredEmojis
@@ -284,123 +267,115 @@ private struct EmojiGridItem: Identifiable {
     let categoryID: String
 }
 
-/// Mini keyboard for emoji search with key popups and haptic feedback.
-/// Uses 40pt key height to fit within the emoji picker without clipping.
-/// Equatable to prevent re-renders when search text changes (layout is static).
+/// A drawn emoji, through `EmojiRenderer` for the reason given there.
+private struct RenderedEmoji: View {
+    let emoji: String
+
+    var body: some View {
+        if let image = EmojiRenderer.shared.image(for: emoji) {
+            Image(uiImage: image)
+        } else {
+            Text(emoji).font(.system(size: 30))
+        }
+    }
+}
+
+/// Letters for typing a search, drawn like Stick's letter keys: translucent
+/// keys, the system's spacing, and a bottom row of emoji · space · delete.
 private struct MiniSearchKeyboard: View, Equatable {
     let onCharacter: (String) -> Void
     let onDelete: () -> Void
     let onSpace: () -> Void
+    /// Back to the emoji page.
+    let onClose: () -> Void
 
-    static func == (lhs: MiniSearchKeyboard, rhs: MiniSearchKeyboard) -> Bool {
-        true // Layout never changes, only closures differ
-    }
+    static func == (lhs: MiniSearchKeyboard, rhs: MiniSearchKeyboard) -> Bool { true }
 
-    private let keyHeight: CGFloat = 34
-
-    private var rows: [[String]] {
-        switch LayoutType.active {
-        case .azerty:
-            return [
-                ["a", "z", "e", "r", "t", "y", "u", "i", "o", "p"],
-                ["q", "s", "d", "f", "g", "h", "j", "k", "l", "m"],
-                ["w", "x", "c", "v", "b", "n"]
-            ]
-        case .qwerty:
-            return [
-                ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-                ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-                ["z", "x", "c", "v", "b", "n", "m"]
-            ]
-        case .qwertz:
-            // Read from the shared layout data rather than re-typed here, so the
-            // search keyboard cannot drift from the real one (#151).
-            return QWERTZLayout.lowercasedLettersRows
-        }
-    }
+    private static let rows: [[String]] = [
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+        ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+        ["z", "x", "c", "v", "b", "n", "m"],
+    ]
+    private let gap: CGFloat = 6
+    private let rowGap: CGFloat = 10
 
     var body: some View {
-        VStack(spacing: 3) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { rowIndex, row in
-                HStack(spacing: 4) {
-                    ForEach(row, id: \.self) { letter in
-                        MiniKeyButton(label: letter, height: keyHeight) {
-                            HapticFeedback.keyTapped()
-                            AudioServicesPlaySystemSound(1104)
-                            onCharacter(letter)
-                        }
+        GeometryReader { geometry in
+            let unit = (geometry.size.width - 6 - gap * 9) / 10
+            let keyHeight = max((geometry.size.height - rowGap * 4) / 4, 30)
+            VStack(spacing: rowGap) {
+                HStack(spacing: gap) {
+                    ForEach(Self.rows[0], id: \.self) { letter in
+                        SearchKey(height: keyHeight, action: { onCharacter(letter) }) { Text(letter) }
+                            .frame(width: unit)
                     }
-                    if rowIndex == 2 {
-                        Button {
-                            HapticFeedback.keyTapped()
-                            AudioServicesPlaySystemSound(1155)
-                            onDelete()
-                        } label: {
-                            Image(systemName: "delete.backward")
-                                .font(.system(size: 18))
-                                .frame(maxWidth: .infinity)
-                                .frame(height: keyHeight)
-                                .background(KeyMetrics.letterKeyColor)
-                                .cornerRadius(KeyMetrics.keyCornerRadius)
-                        }
-                        .foregroundColor(Color(.label))
+                }
+                HStack(spacing: gap) {
+                    ForEach(Self.rows[1], id: \.self) { letter in
+                        SearchKey(height: keyHeight, action: { onCharacter(letter) }) { Text(letter) }
+                            .frame(width: unit)
+                    }
+                }
+                HStack(spacing: gap) {
+                    Color.clear.frame(width: unit * 1.5 - gap / 2, height: keyHeight)
+                    ForEach(Self.rows[2], id: \.self) { letter in
+                        SearchKey(height: keyHeight, action: { onCharacter(letter) }) { Text(letter) }
+                            .frame(width: unit)
+                    }
+                    SearchKey(height: keyHeight, special: true, action: onDelete) {
+                        Image(systemName: "delete.backward")
+                    }
+                    .frame(width: unit * 1.5 - gap / 2)
+                }
+                HStack(spacing: gap) {
+                    SearchKey(height: keyHeight, special: true, action: onClose) {
+                        Image(systemName: "face.smiling")
+                    }
+                    .frame(width: unit * 2.5)
+                    SearchKey(height: keyHeight, action: onSpace) {
+                        Text(String(localized: "space")).font(.system(size: 17))
                     }
                 }
             }
-            Button {
-                HapticFeedback.keyTapped()
-                AudioServicesPlaySystemSound(1156)
-                onSpace()
-            } label: {
-                Text("space")
-                    .font(.system(size: 16))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: keyHeight)
-                    .background(KeyMetrics.letterKeyColor)
-                    .cornerRadius(KeyMetrics.keyCornerRadius)
-            }
-            .foregroundColor(Color(.label))
+            .padding(.horizontal, 3)
+            .padding(.top, rowGap / 2)
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .top)
         }
-        .padding(.horizontal, KeyMetrics.rowSidePadding)
-        .padding(.bottom, 2)
     }
 }
 
-/// A single key in the mini search keyboard with press popup.
-/// Uses a lightweight ButtonStyle instead of DragGesture for better performance.
-private struct MiniKeyButton: View {
-    let label: String
+private struct SearchKey<Label: View>: View {
     let height: CGFloat
+    var special = false
     let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        Button(action: action) {
-            Text(label)
+        Button {
+            HapticFeedback.keyTapped()
+            action()
+        } label: {
+            label()
                 .font(.system(size: 22))
-                .foregroundColor(Color(.label))
+                .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity)
                 .frame(height: height)
-                .background(KeyMetrics.letterKeyColor)
-                .cornerRadius(KeyMetrics.keyCornerRadius)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(fill))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(MiniKeyButtonStyle(label: label, height: height))
+        .buttonStyle(SearchKeyStyle())
+    }
+
+    /// The letter keys' translucent white (Theme), lighter for special keys.
+    private var fill: Color {
+        let alpha: Double = colorScheme == .dark ? (special ? 0.09 : 0.16) : (special ? 0.3 : 0.55)
+        return Color.white.opacity(alpha)
     }
 }
 
-private struct MiniKeyButtonStyle: ButtonStyle {
-    let label: String
-    let height: CGFloat
-
+private struct SearchKeyStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .overlay(
-                Group {
-                    if configuration.isPressed {
-                        KeyPopup(label: label)
-                            .offset(y: -(height + 8))
-                    }
-                },
-                alignment: .top
-            )
+        configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
     }
 }
