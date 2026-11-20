@@ -2,9 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Stick: every category in one strip that scrolls sideways, as on the
-/// system keyboard; Recents first. A collection view rather than a SwiftUI
-/// grid so cells are reused: Dictus kept one category on screen at a time
-/// because ~1,900 live emoji views pushed the keyboard past its memory limit.
+/// system keyboard; Recents first. Cells are reused and show images from
+/// `EmojiRenderer`, which keeps memory flat however far the strip scrolls.
 struct EmojiGrid: UIViewRepresentable {
     struct Section: Equatable {
         let id: String
@@ -78,7 +77,7 @@ struct EmojiGrid: UIViewRepresentable {
 
         func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
             let cell = collectionView.dequeueReusableCell(withReuseIdentifier: Cell.id, for: indexPath) as! Cell
-            cell.label.text = sections[indexPath.section].emojis[indexPath.item]
+            cell.imageView.image = EmojiRenderer.shared.image(for: sections[indexPath.section].emojis[indexPath.item])
             return cell
         }
 
@@ -112,20 +111,18 @@ struct EmojiGrid: UIViewRepresentable {
 
     final class Cell: UICollectionViewCell {
         static let id = "emoji"
-        let label = UILabel()
+        let imageView = UIImageView()
 
         override init(frame: CGRect) {
             super.init(frame: frame)
-            // 20 pt draws from Apple Color Emoji's 64 px bitmaps. At 27 pt it used
-            // the 160 px ones, and CoreText's cache of them grew 34 MB over one
-            // swipe through the strip (measured), past a keyboard's memory limit.
-            label.font = .systemFont(ofSize: 20)
-            label.textAlignment = .center
-            label.translatesAutoresizingMaskIntoConstraints = false
-            contentView.addSubview(label)
+            // Images from EmojiRenderer, not a label: drawing emoji as text keeps
+            // every glyph in CoreText's cache for good (90 MB for the full set).
+            imageView.contentMode = .center
+            imageView.translatesAutoresizingMaskIntoConstraints = false
+            contentView.addSubview(imageView)
             NSLayoutConstraint.activate([
-                label.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
-                label.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+                imageView.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+                imageView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
             ])
         }
 

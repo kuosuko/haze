@@ -139,6 +139,7 @@
 		EC45CE90D252EC77910BBBFD /* HapticFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BBAFFDA949DA4C2D9FFEC2 /* HapticFeedback.swift */; };
 		ED184D419F6D16FF57E0C784 /* EmojiData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2566D78EBDF277FC04E387BF /* EmojiData.swift */; };
 		EF482E50798F7BE22DAA8434 /* UserDictionary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A43EBA56110F8DE8967D1B4 /* UserDictionary.swift */; };
+		F0690E3305CFBA6123674173 /* EmojiRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CBF29475997AD0283D0F4F9 /* EmojiRenderer.swift */; };
 		F17A7EE42C7A62107E2FA80C /* DictationBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF0C39EB72322C217AF7F70C /* DictationBar.swift */; };
 		F21E988068A538F601C15AFD /* TextProxyIdentity.m in Sources */ = {isa = PBXBuildFile; fileRef = 6545D3643FEBC29852AA5053 /* TextProxyIdentity.m */; };
 		F2E092FB7D86CEB2D61D1E64 /* DuoDictateApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF8F3638B218BE9B34486D57 /* DuoDictateApp.swift */; };
@@ -265,6 +266,7 @@
 		98631C6CBE66FBEF0700C6D3 /* SuggestionBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionBarView.swift; sourceTree = "<group>"; };
 		9936421925762B4F40600E27 /* LearnedWordCompletions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnedWordCompletions.swift; sourceTree = "<group>"; };
 		9C1C3D79FB4DBB915A3CC5C3 /* dictus_scorer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = dictus_scorer.h; sourceTree = "<group>"; };
+		9CBF29475997AD0283D0F4F9 /* EmojiRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRenderer.swift; sourceTree = "<group>"; };
 		9D4732B4E755F3305DE3F570 /* StickSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StickSettings.swift; sourceTree = "<group>"; };
 		A2E713CA1EA4695B1384D89F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A3052C11E6124CBA8C02620E /* KeyboardHeightProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardHeightProvider.swift; sourceTree = "<group>"; };
@@ -502,6 +504,7 @@
 				2566D78EBDF277FC04E387BF /* EmojiData.swift */,
 				12930E8A9715AF7F15F29BD1 /* EmojiGrid.swift */,
 				06EFBD52F98D25CF3D48F8BB /* EmojiPickerView.swift */,
+				9CBF29475997AD0283D0F4F9 /* EmojiRenderer.swift */,
 				27E5C3A0068A9A7B027EC08D /* RecentEmojis.swift */,
 			);
 			path = Emoji;
@@ -910,6 +913,7 @@
 				ED184D419F6D16FF57E0C784 /* EmojiData.swift in Sources */,
 				79B2158E7E99005804A107D3 /* EmojiGrid.swift in Sources */,
 				68CB43C7E53A2FA0D12E95DE /* EmojiPickerView.swift in Sources */,
+				F0690E3305CFBA6123674173 /* EmojiRenderer.swift in Sources */,
 				68C9BBBC1404D545F074CC09 /* English.swift in Sources */,
 				5919CEA033EDFED9B7E94B02 /* French.swift in Sources */,
 				8B016AC6AB894CB3DDEDDE62 /* FrequencyDictionary.swift in Sources */,

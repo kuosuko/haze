@@ -26,7 +26,7 @@ final class KeyboardDictation {
     @ObservationIgnored private var clearFailure: Task<Void, Never>?
     @ObservationIgnored private let haptics = UIImpactFeedbackGenerator(style: .light)
 
-    static let levelCount = 40
+    static let levelCount = 56
     private static let styleKey = "dictationStyle"
     /// Quiet input is raised up to this many times, never past full scale.
     private static let maxGain: Float = 8
@@ -61,6 +61,7 @@ final class KeyboardDictation {
         }
         clearFailure?.cancel()
         levels = Array(repeating: 0, count: Self.levelCount)
+        peakDB = -40
         phase = .recording
         work = Task {
             do {
@@ -183,17 +184,19 @@ final class KeyboardDictation {
         }
     }
 
-    /// Quieter than this is the room; louder fills the bar. Speech through
-    /// WebKit's capture sits around -35 to -15 dBFS.
-    private static let floorDB: Float = -55
-    private static let ceilingDB: Float = -15
+    /// The loudest recent level in dB. The bars are drawn against it, so a
+    /// quiet voice fills them as much as a loud one; it falls back slowly.
+    @ObservationIgnored private var peakDB: Float = -40
+    /// Bars cover this many dB below the peak; quieter is silence.
+    private static let rangeDB: Float = 30
+    /// The peak never drops below this, so room noise doesn't fill the bars.
+    private static let minimumPeakDB: Float = -50
 
-    /// On a decibel scale, so ordinary speech moves the bars as much as the
-    /// ear hears it change; a straight amplitude scale left them flat.
     private func push(_ level: Float) {
         guard phase == .recording else { return }
-        let db = 20 * log10(max(level, 1e-5))
-        let height = min(max((db - Self.floorDB) / (Self.ceilingDB - Self.floorDB), 0), 1)
+        let db = 20 * log10(max(level, 1e-6))
+        peakDB = max(db, max(peakDB - 0.15, Self.minimumPeakDB))
+        let height = min(max((db - (peakDB - Self.rangeDB)) / Self.rangeDB, 0), 1)
         levels = Array((levels + [height]).suffix(Self.levelCount))
     }
 

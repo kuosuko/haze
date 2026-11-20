@@ -192,9 +192,10 @@ final class KeyboardViewController: UIInputViewController {
         if emojiHost != nil { closeEmoji() } else { openEmoji() }
     }
 
+    /// The emoji page takes the whole keyboard, the dictation bar too.
     private func openEmoji() {
-        guard let inputView, let keyboard else { return }
-        let size = keyboard.bounds.size
+        guard let inputView else { return }
+        let size = inputView.bounds.size
         let picker = EmojiPickerView(
             onEmojiInsert: { [weak self] emoji in
                 self?.textDocumentProxy.insertText(emoji)
@@ -215,13 +216,14 @@ final class KeyboardViewController: UIInputViewController {
         addChild(host)
         inputView.addSubview(host.view)
         NSLayoutConstraint.activate([
-            host.view.leadingAnchor.constraint(equalTo: keyboard.leadingAnchor),
-            host.view.trailingAnchor.constraint(equalTo: keyboard.trailingAnchor),
-            host.view.topAnchor.constraint(equalTo: keyboard.topAnchor),
-            host.view.bottomAnchor.constraint(equalTo: keyboard.bottomAnchor),
+            host.view.leadingAnchor.constraint(equalTo: inputView.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: inputView.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: inputView.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: inputView.bottomAnchor),
         ])
         host.didMove(toParent: self)
-        keyboard.isHidden = true
+        keyboard?.isHidden = true
+        barView?.isHidden = true
         emojiHost = host
     }
 
@@ -231,7 +233,9 @@ final class KeyboardViewController: UIInputViewController {
         host.view.removeFromSuperview()
         host.removeFromParent()
         emojiHost = nil
+        EmojiRenderer.shared.purge()
         keyboard?.isHidden = false
+        barView?.isHidden = false
     }
 
     // MARK: Host text

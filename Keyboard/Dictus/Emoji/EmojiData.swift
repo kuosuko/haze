@@ -71,7 +71,7 @@ enum EmojiStore {
         EmojiCategory(
             id: "animals",
             name: String(localized: "Animals & Nature", comment: "Emoji picker section header."),
-            icon: "leaf.fill",
+            icon: "pawprint",
             representativeEmoji: "🐻",
             emojis: [
                 "🐵", "🐒", "🦍", "🦧", "🐶", "🐕", "🦮", "🐕‍🦺", "🐩", "🐺", "🦊", "🦝",
@@ -112,7 +112,7 @@ enum EmojiStore {
         EmojiCategory(
             id: "activities",
             name: String(localized: "Activity", comment: "Emoji picker section header."),
-            icon: "sportscourt.fill",
+            icon: "soccerball",
             representativeEmoji: "⚽",
             emojis: [
                 "🎃", "🎄", "🎆", "🎇", "🧨", "✨", "🎈", "🎉", "🎊", "🎋", "🎍", "🎎",
@@ -128,7 +128,7 @@ enum EmojiStore {
         EmojiCategory(
             id: "travel",
             name: String(localized: "Travel & Places", comment: "Emoji picker section header."),
-            icon: "car.fill",
+            icon: "car",
             representativeEmoji: "🚗",
             emojis: [
                 "🌍", "🌎", "🌏", "🌐", "🗺️", "🗾", "🧭", "🏔️", "⛰️", "🛘", "🌋", "🗻",
@@ -155,7 +155,7 @@ enum EmojiStore {
         EmojiCategory(
             id: "objects",
             name: String(localized: "Objects", comment: "Emoji picker section header."),
-            icon: "lightbulb.fill",
+            icon: "lightbulb",
             representativeEmoji: "💡",
             emojis: [
                 "👓", "🕶️", "🥽", "🥼", "🦺", "👔", "👕", "👖", "🧣", "🧤", "🧥", "🧦",
@@ -186,7 +186,7 @@ enum EmojiStore {
         EmojiCategory(
             id: "symbols",
             name: String(localized: "Symbols", comment: "Emoji picker section header."),
-            icon: "heart.fill",
+            icon: "heart",
             representativeEmoji: "❤️",
             emojis: [
                 "🏧", "🚮", "🚰", "♿", "🚹", "🚺", "🚻", "🚼", "🚾", "🛂", "🛃", "🛄",
@@ -213,7 +213,7 @@ enum EmojiStore {
         EmojiCategory(
             id: "flags",
             name: String(localized: "Flags", comment: "Emoji picker section header."),
-            icon: "flag.fill",
+            icon: "flag",
             representativeEmoji: "🏳️",
             emojis: [
                 "🏁", "🚩", "🎌", "🏴", "🏳️", "🏳️‍🌈", "🏳️‍⚧️", "🏴‍☠️", "🇦🇨", "🇦🇩", "🇦🇪", "🇦🇫",

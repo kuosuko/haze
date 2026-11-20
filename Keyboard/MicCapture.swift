@@ -29,7 +29,7 @@ final class MicCapture: NSObject {
     /// A page that has not started by then is not going to.
     private static let startTimeout: Duration = .seconds(2)
 
-    /// 0…1, the loudness of the last ~50 ms, for the waveform.
+    /// RMS loudness of the last ~21 ms, for the waveform.
     var onLevel: ((Float) -> Void)?
 
     private(set) var webView: WKWebView?
@@ -185,7 +185,7 @@ private final class WeakHandler: NSObject, WKScriptMessageHandler {
 
 private extension MicCapture {
     /// Mono, downsampled to 16 kHz Int16 by averaging, posted to Swift as
-    /// base64 about every 85 ms with the chunk's loudness.
+    /// base64 about every 21 ms with the chunk's loudness.
     static let page = """
     <!doctype html><html><head><meta name="viewport" content="width=device-width"></head><body><script>
     let stream = null, context = null, source = null, processor = null;
@@ -198,7 +198,8 @@ private extension MicCapture {
         context = new AudioContext();
         await context.resume();
         source = context.createMediaStreamSource(stream);
-        processor = context.createScriptProcessor(4096, 1, 1);
+        // 1024 frames: a chunk (and a waveform level) about every 21 ms, so the bars move smoothly.
+        processor = context.createScriptProcessor(1024, 1, 1);
         const ratio = context.sampleRate / \(sampleRate);
         // Averages each run of `ratio` input samples into one; the run can
         // span two chunks, so its state carries over.

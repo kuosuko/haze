@@ -114,7 +114,7 @@ private struct Waveform: View {
     var body: some View {
         Canvas { context, size in
             let step = size.width / CGFloat(levels.count)
-            let barWidth = max(step * 0.5, 1.5)
+            let barWidth = max(step * 0.55, 2)
             for (index, level) in levels.enumerated() {
                 let height = max(CGFloat(level) * size.height, barWidth)
                 let rect = CGRect(x: CGFloat(index) * step + (step - barWidth) / 2,
@@ -123,7 +123,7 @@ private struct Waveform: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 32)
+        .frame(height: 38)
         .accessibilityLabel(String(localized: "正在收音"))
     }
 }

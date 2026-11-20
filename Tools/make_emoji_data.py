@@ -11,16 +11,16 @@ its CLDR name for search.
 import sys
 from pathlib import Path
 
-# Apple's picker order; Unicode's two people groups are one category there.
+# Apple's picker order and outline icons; Unicode's two people groups are one category there.
 CATEGORIES = [
     ("smileys", "Smileys & People", "face.smiling", "😀", ["Smileys & Emotion", "People & Body"]),
-    ("animals", "Animals & Nature", "leaf.fill", "🐻", ["Animals & Nature"]),
+    ("animals", "Animals & Nature", "pawprint", "🐻", ["Animals & Nature"]),
     ("food", "Food & Drink", "fork.knife", "🍔", ["Food & Drink"]),
-    ("activities", "Activity", "sportscourt.fill", "⚽", ["Activities"]),
-    ("travel", "Travel & Places", "car.fill", "🚗", ["Travel & Places"]),
-    ("objects", "Objects", "lightbulb.fill", "💡", ["Objects"]),
-    ("symbols", "Symbols", "heart.fill", "❤️", ["Symbols"]),
-    ("flags", "Flags", "flag.fill", "🏳️", ["Flags"]),
+    ("activities", "Activity", "soccerball", "⚽", ["Activities"]),
+    ("travel", "Travel & Places", "car", "🚗", ["Travel & Places"]),
+    ("objects", "Objects", "lightbulb", "💡", ["Objects"]),
+    ("symbols", "Symbols", "heart", "❤️", ["Symbols"]),
+    ("flags", "Flags", "flag", "🏳️", ["Flags"]),
 ]
 SKIN_TONES = range(0x1F3FB, 0x1F400)
 

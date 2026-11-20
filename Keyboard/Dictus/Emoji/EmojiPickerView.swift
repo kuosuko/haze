@@ -40,31 +40,7 @@ struct EmojiPickerView: View {
 
     private let categories = EmojiStore.categories
 
-    // Grid sizing constants
-    private let headerHeight: CGFloat = 20
-    private let categoryBarHeight: CGFloat = 36
-    private let rowSpacing: CGFloat = 1
-
-    /// Number of rows that fit in available height after subtracting header + category bar.
-    private var rowCount: Int {
-        let gridSpace = availableHeight - headerHeight - categoryBarHeight
-        let rowWithSpacing: CGFloat = rowHeight + rowSpacing
-        return max(4, Int(gridSpace / rowWithSpacing))
-    }
-
-    /// Height per emoji row, computed to fill available space evenly.
-    private var rowHeight: CGFloat { 32 }
-
-    private var gridRows: [GridItem] {
-        Array(repeating: GridItem(.fixed(rowHeight), spacing: rowSpacing), count: rowCount)
-    }
-
-    /// Columns for vertical grid: 8 emojis per row filling the full width.
-    private var gridColumns: [GridItem] {
-        Array(repeating: GridItem(.fixed(emojiCellWidth), spacing: 0), count: 8)
-    }
-
-    /// Dynamic cell width: exactly 8 emojis per row based on actual available width.
+    /// Cell width in the search results row.
     private var emojiCellWidth: CGFloat {
         (availableWidth - 4) / 8
     }
@@ -79,11 +55,6 @@ struct EmojiPickerView: View {
             infos.append(CategoryInfo(id: cat.id, name: cat.name, icon: cat.icon, representativeEmoji: cat.representativeEmoji))
         }
         return infos
-    }
-
-    /// Display name for the currently selected category.
-    private var selectedCategoryName: String {
-        sectionInfos.first(where: { $0.id == selectedCategoryID })?.name.uppercased() ?? ""
     }
 
     // MARK: - Body
@@ -110,23 +81,34 @@ struct EmojiPickerView: View {
 
     @ViewBuilder
     private var normalMode: some View {
-        // Category name label (e.g. "SMILEYS & PEOPLE")
-        HStack {
-            Text(selectedCategoryName)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.secondary)
-            Spacer()
+        // Stick: search first, as on the system picker; tapping it opens search.
+        Button {
+            HapticFeedback.keyTapped()
+            isSearchActive = true
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                Text(String(localized: "Search Emoji"))
+                Spacer(minLength: 0)
+            }
+            .font(.system(size: 16))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 10)
+            .frame(height: 34)
+            .background(Capsule().fill(Color.primary.opacity(0.07)))
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
         .padding(.horizontal, 8)
-        .padding(.top, 4)
-        .padding(.bottom, 1)
+        .padding(.top, 6)
+        .padding(.bottom, 4)
 
-        // Stick: every category in one strip that scrolls sideways; the label
-        // above follows the category at the left edge.
+        // Stick: every category in one strip that scrolls sideways; the tab
+        // below follows the category at the left edge.
         EmojiGrid(
             sections: [EmojiGrid.Section(id: "recents", emojis: recentEmojis)]
                 + categories.map { EmojiGrid.Section(id: $0.id, emojis: $0.emojis) },
-            rows: rowCount,
+            rows: 4,
             scrollTarget: scrollTarget,
             onSelect: { emoji in
                 HapticFeedback.keyTapped()
@@ -147,7 +129,6 @@ struct EmojiPickerView: View {
                 scrollRequests += 1
                 scrollTarget = EmojiGrid.ScrollTarget(sectionID: id, request: scrollRequests)
             },
-            onSearch: { isSearchActive = true },
             onDelete: onDelete,
             onDismiss: onDismiss
         )

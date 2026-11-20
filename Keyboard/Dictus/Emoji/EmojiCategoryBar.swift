@@ -1,90 +1,63 @@
-// DictusKeyboard/Views/EmojiCategoryBar.swift
+// From Dictus's EmojiCategoryBar.swift, reworked for Stick: outline SF
+// Symbols like the system picker instead of emoji, no scroll view (all tabs
+// fit, and a scroll view delayed taps), and search lives in the field above.
 import SwiftUI
 import AudioToolbox
 
-/// Bottom bar for emoji picker matching Apple/SuperWhisper style:
-/// ABC button (left) | search icon | category icons (center) | delete button (right).
-/// Icons act as bookmarks into the continuous horizontal emoji grid.
+/// ABC | a tab per category | delete. Tabs jump into the continuous strip.
 struct EmojiCategoryBar: View {
     let sections: [CategoryInfo]
     let selectedCategoryID: String
     let onSelectCategory: (String) -> Void
-    let onSearch: () -> Void
     let onDelete: () -> Void
     let onDismiss: () -> Void
 
     var body: some View {
         HStack(spacing: 0) {
-            // ABC button — return to letter keyboard (fixed left)
-            Button {
-                onDismiss()
-            } label: {
+            Button(action: onDismiss) {
                 Text("ABC")
                     .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(Color(.label))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 4)
-            }
-            .fixedSize()
-
-            // Search button — 44pt minimum tap target (Apple HIG)
-            Button {
-                HapticFeedback.keyTapped()
-                onSearch()
-            } label: {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundColor(Color(.label))
-                    .frame(width: 44, height: 44)
+                    .foregroundStyle(.primary)
+                    .frame(minWidth: 40, minHeight: 36)
                     .contentShape(Rectangle())
             }
-            .fixedSize()
+            .buttonStyle(.plain)
 
-            // Category icons — representative emojis like native iOS picker
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
-                    ForEach(sections) { section in
-                        let isSelected = selectedCategoryID == section.id
-                        Button {
-                            onSelectCategory(section.id)
-                        } label: {
-                            Group {
-                                if let emoji = section.representativeEmoji {
-                                    Text(emoji)
-                                        .font(.system(size: 20))
-                                } else {
-                                    // Recents: use clock SF Symbol
-                                    Image(systemName: section.icon)
-                                        .font(.system(size: 16))
-                                        .foregroundColor(isSelected ? Color(.label) : Color(.tertiaryLabel))
-                                }
-                            }
-                            .frame(width: 30, height: 30)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(isSelected ? Color(.systemGray4) : Color.clear)
-                            )
-                            .opacity(isSelected ? 1.0 : 0.5)
-                        }
+            HStack(spacing: 0) {
+                ForEach(sections) { section in
+                    let isSelected = selectedCategoryID == section.id
+                    Button {
+                        onSelectCategory(section.id)
+                    } label: {
+                        Image(systemName: section.icon)
+                            .font(.system(size: 15, weight: .regular))
+                            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(Circle().fill(isSelected ? Color.primary.opacity(0.1) : .clear))
+                            .frame(maxWidth: .infinity, minHeight: 36)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(section.name)
                 }
-                .padding(.horizontal, 2)
             }
+            .frame(maxWidth: .infinity)
 
-            // Delete button (fixed right)
             Button {
                 HapticFeedback.keyTapped()
                 AudioServicesPlaySystemSound(KeySound.delete)
                 onDelete()
             } label: {
                 Image(systemName: "delete.backward")
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(Color(.label))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 4)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(.primary)
+                    .frame(minWidth: 40, minHeight: 36)
+                    .contentShape(Rectangle())
             }
-            .fixedSize()
+            .buttonStyle(.plain)
+            .accessibilityLabel(String(localized: "Delete"))
         }
+        .padding(.horizontal, 4)
         .frame(height: 36)
     }
 }
