@@ -37,6 +37,12 @@ enum SharedInbox {
         var about: String?
         /// The user's own style from the app's settings, when they wrote one.
         var customStyle: String?
+        /// For the keyboard's own dictation. Optional so older inbox files still decode.
+        var speechModel: String?
+        /// "auto", "zh" or "en", from the app's settings.
+        var language: String?
+        /// The app's polish style, the keyboard's default until the user picks another.
+        var styleID: String?
     }
 
     /// The keyboard is waiting to rewrite `text`; the next Stick recording is

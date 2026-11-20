@@ -4,8 +4,10 @@ struct SetupState: Equatable {
     var stickPaired: Bool
     var keyboardReady: Bool
     var hasKey: Bool
+    /// The keyboard dictates through the iPhone's microphone; the Stick is optional.
+    var microphoneAllowed = true
 
-    var isComplete: Bool { stickPaired && keyboardReady && hasKey }
+    var isComplete: Bool { microphoneAllowed && keyboardReady && hasKey }
 }
 
 /// Home as a bento board: tight tiles on a grey page, each one thing. The
@@ -49,7 +51,8 @@ struct HomeView: View {
         demo?.setup ?? SetupState(
             stickPaired: link.hasPairedStick,
             keyboardReady: store.keyboardReady,
-            hasKey: store.providerReady
+            hasKey: store.providerReady,
+            microphoneAllowed: store.microphoneAllowed
         )
     }
 
@@ -105,7 +108,10 @@ struct HomeView: View {
             if demo?.opensFind == true { sheet = .find }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active { store.refreshSetup() }
+            if phase == .active {
+                store.refreshSetup()
+                Task { await store.askForMicrophoneIfNeeded() }
+            }
         }
         .modifier(HingeObserver(isPartiallyOpen: $hingePartiallyOpen))
         .animation(.spring(duration: 0.45, bounce: 0), value: hingePartiallyOpen)
@@ -139,7 +145,7 @@ struct HomeView: View {
             latestTile(display: true)
                 .frame(maxHeight: .infinity)
             if !setup.isComplete {
-                Tile(page: page) { SetupChecklist(setup: setup) { sheet = .settings } }
+                Tile(page: page) { SetupChecklist(setup: setup, allowMicrophone: { Task { await store.allowMicrophone() } }) { sheet = .settings } }
             }
             if history.count > 1 {
                 earlierTile(rows: Array(history.dropFirst()), scrolls: true)
@@ -186,7 +192,7 @@ struct HomeView: View {
             latestTile(display: true)
                 .frame(maxHeight: .infinity)
             if !setup.isComplete {
-                Tile(page: page) { SetupChecklist(setup: setup) { sheet = .settings } }
+                Tile(page: page) { SetupChecklist(setup: setup, allowMicrophone: { Task { await store.allowMicrophone() } }) { sheet = .settings } }
             }
         }
     }
@@ -576,6 +582,7 @@ private struct Bars: View {
 
 private struct SetupChecklist: View {
     let setup: SetupState
+    let allowMicrophone: () -> Void
     let openAppSettings: () -> Void
 
     var body: some View {
@@ -584,7 +591,7 @@ private struct SetupChecklist: View {
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 6)
-            step(String(localized: "連上 Stick"), detail: String(localized: "打開 Stick 放在手機旁邊"), done: setup.stickPaired)
+            step(String(localized: "允許使用麥克風"), detail: String(localized: "鍵盤用 iPhone 的麥克風聽寫"), done: setup.microphoneAllowed, action: allowMicrophone)
             Divider().padding(.leading, 36)
             step(String(localized: "加入 Stick 鍵盤"), detail: String(localized: "設定 › 一般 › 鍵盤，並打開「允許完整取用」"), done: setup.keyboardReady) {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }

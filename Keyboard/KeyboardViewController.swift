@@ -1,47 +1,109 @@
 import SwiftUI
 import UIKit
 
+/// Dictus's English keyboard (key grid, suggestions, autocorrect) with
+/// dictation from the iPhone's microphone in the bar above the keys.
+///
+/// The key grid is UIKit, as in Dictus: a collection view gives keys
+/// touch-down with no dead zones. The bar above is SwiftUI.
 final class KeyboardViewController: UIInputViewController {
-    /// The home is two rows under the status bar; panels need more room.
-    private static let compactHeight: CGFloat = 176
-    private static let expandedHeight: CGFloat = 290
-    private var heightConstraint: NSLayoutConstraint?
+    private static let barHeight: CGFloat = 52
 
-    private let model = KeyboardModel()
+    private let dictation = KeyboardDictation()
+    private let suggestionState = SuggestionState.shared
+    private var bridge: DictusKeyboardBridge?
+    private var keyboard: GiellaKeyboardView?
+    private var barView: UIView?
+    private var suggestionTaps: SuggestionTaps?
+    private var heightConstraint: NSLayoutConstraint?
+    private var keyGridHeightConstraint: NSLayoutConstraint?
+    private var barBottomConstraint: NSLayoutConstraint?
+    private var builtNeedsGlobe: Bool?
+    private var isFirstLayoutPass = true
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        KeyTiming.shared.loadedAt = .now
-        model.controller = self
+        dictation.controller = self
+        dictation.openApp = { [weak self] in self?.openStickApp() }
 
-        let host = UIHostingController(rootView: KeyboardView(model: model))
-        host.view.backgroundColor = .clear
-        host.sizingOptions = []
-        addChild(host)
-        host.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(host.view)
+        let inputView = KeyboardInputView(frame: .zero, inputViewStyle: .keyboard)
+        inputView.backgroundColor = .clear
+        inputView.isOpaque = false
+
+        let bridge = DictusKeyboardBridge()
+        bridge.controller = self
+        bridge.suggestionState = suggestionState
+        self.bridge = bridge
+        let taps = SuggestionTaps(suggestionState: suggestionState, bridge: bridge)
+        suggestionTaps = taps
+
+        let bar = UIHostingController(rootView: DictationBar(
+            model: dictation, suggestions: suggestionState,
+            onSuggestionTap: { [weak taps] index in taps?.handleSuggestionTap(index: index) }
+        ))
+        bar.safeAreaRegions = []
+        bar.view.backgroundColor = .clear
+        bar.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(bar)
+        inputView.addSubview(bar.view)
+        bar.didMove(toParent: self)
+        barView = bar.view
+        let barHeight = bar.view.heightAnchor.constraint(equalToConstant: Self.barHeight)
+        barHeight.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
-            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            host.view.topAnchor.constraint(equalTo: view.topAnchor),
-            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            bar.view.leadingAnchor.constraint(equalTo: inputView.leadingAnchor),
+            bar.view.trailingAnchor.constraint(equalTo: inputView.trailingAnchor),
+            barHeight,
         ])
-        host.didMove(toParent: self)
-
-        // Below required so the system can still shrink us during rotation.
-        let height = view.heightAnchor.constraint(equalToConstant: Self.compactHeight)
-        height.priority = UILayoutPriority(999)
-        height.isActive = true
-        heightConstraint = height
+        self.inputView = inputView
+        installKeyboard()
     }
 
-    func setExpanded(_ expanded: Bool) {
-        heightConstraint?.constant = expanded ? Self.expandedHeight : Self.compactHeight
+    /// The globe key appears only where iOS doesn't draw its own, so the grid
+    /// is rebuilt when that changes (an external display, an iPad).
+    private func installKeyboard() {
+        guard let inputView, let barView else { return }
+        keyboard?.removeFromSuperview()
+        builtNeedsGlobe = needsInputModeSwitchKey
+        let keyboard = GiellaKeyboardView(definition: KeyboardLayouts.current(needsGlobe: needsInputModeSwitchKey),
+                                          theme: Theme.current(for: traitCollection))
+        keyboard.translatesAutoresizingMaskIntoConstraints = false
+        keyboard.delegate = bridge
+        bridge?.keyboardView = keyboard
+        self.keyboard = keyboard
+        inputView.addSubview(keyboard)
+
+        let gridHeight = keyboard.heightAnchor.constraint(equalToConstant: computeHeight() - Self.barHeight)
+        gridHeight.priority = UILayoutPriority(999)
+        keyGridHeightConstraint = gridHeight
+        barBottomConstraint?.isActive = false
+        let barBottom = barView.bottomAnchor.constraint(equalTo: keyboard.topAnchor)
+        barBottomConstraint = barBottom
+        NSLayoutConstraint.activate([
+            keyboard.bottomAnchor.constraint(equalTo: inputView.bottomAnchor),
+            keyboard.leadingAnchor.constraint(equalTo: inputView.leadingAnchor),
+            keyboard.trailingAnchor.constraint(equalTo: inputView.trailingAnchor),
+            gridHeight,
+            barBottom,
+        ])
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        model.start()
+        // Lets the app tick off its setup step: the container opens only with Full Access.
+        if SharedInbox.isAvailable, SharedInbox.read().keyboardSeenAt == nil {
+            SharedInbox.update { $0.keyboardSeenAt = .now }
+        }
+        if builtNeedsGlobe != needsInputModeSwitchKey { installKeyboard() }
+        keyboard?.updateTheme(theme: Theme.current(for: traitCollection))
+        bridge?.showLettersOnAppearance()
+        bridge?.updateCapitalization()
+        bridge?.refreshHostPolicy()
+        UserDictionary.shared.reload()
+        suggestionState.refreshSupplementaryLexicon(from: self)
+        suggestionState.pruneUserDictionaryIfPossible(trigger: "keyboard-appeared")
+        suggestionState.setLanguage("en")
+        updateHeight()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -49,18 +111,86 @@ final class KeyboardViewController: UIInputViewController {
         // The system's edge gestures sit on our window and hold back touch-down
         // until the finger lifts, so keys would only light up on release.
         view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
-        model.didAppear()
-        KeyTiming.shared.appeared()
+        // Loaded now so the first tap on the microphone starts at once.
+        dictation.mic.preload(in: view)
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        model.stop()
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        dictation.stop()
     }
 
-    override func viewWillLayoutSubviews() {
-        super.viewWillLayoutSubviews()
-        model.needsGlobe = needsInputModeSwitchKey
-        model.hasFullAccess = hasFullAccess
+    // MARK: Height
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // Installed after the first pass: earlier, the system's own height
+        // constraint conflicts with ours and the keyboard flashes at the wrong size.
+        guard isFirstLayoutPass else { return }
+        isFirstLayoutPass = false
+        DispatchQueue.main.async { [weak self] in self?.installHeightConstraint() }
+    }
+
+    private func installHeightConstraint() {
+        guard heightConstraint == nil, let inputView else { return }
+        let constraint = inputView.heightAnchor.constraint(equalToConstant: computeHeight())
+        constraint.priority = UILayoutPriority(999)
+        constraint.isActive = true
+        heightConstraint = constraint
+    }
+
+    private func computeHeight() -> CGFloat {
+        let grid = KeyboardHeightProvider.height(for: DeviceContext.current, traitCollection: traitCollection,
+                                                 rowCount: KeyboardLayouts.drawsDigitRow ? 5 : nil)
+        return grid + Self.barHeight
+    }
+
+    private func updateHeight() {
+        let height = computeHeight()
+        heightConstraint?.constant = height
+        keyGridHeightConstraint?.constant = height - Self.barHeight
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: { [weak self] _ in self?.updateHeight() })
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+            keyboard?.updateTheme(theme: Theme.current(for: traitCollection))
+        }
+    }
+
+    // MARK: Host text
+
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        bridge?.suggestionState?.pendingUndo = nil
+        bridge?.hostTextChanged()
+        bridge?.updateCapitalization()
+        bridge?.refreshHostPolicy()
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        bridge?.refreshHostPolicy()
+    }
+
+    // MARK: Opening the app
+
+    /// Keyboards have no `UIApplication.shared`; the responder chain still
+    /// reaches one that can open a URL.
+    private func openStickApp() {
+        guard let url = URL(string: "stickdictation://") else { return }
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let application = current as? UIApplication {
+                application.open(url)
+                return
+            }
+            responder = current.next
+        }
     }
 }

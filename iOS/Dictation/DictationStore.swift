@@ -1,3 +1,4 @@
+import AVFAudio
 import Foundation
 import Observation
 import UIKit
@@ -45,6 +46,8 @@ final class DictationStore {
     private(set) var transcribingSeconds: Double?
     /// The keyboard has run with Full Access at least once.
     private(set) var keyboardReady = false
+    /// The keyboard records under the app's microphone permission.
+    private(set) var microphoneAllowed = AVAudioApplication.shared.recordPermission == .granted
     @ObservationIgnored private var lastWarmUp = Date.distantPast
 
     /// Where transcription and polish go. Switching loads that provider's
@@ -168,9 +171,25 @@ final class DictationStore {
         modelLists = ProviderModels.cached(for: provider)
     }
 
+    /// The keyboard can't ask for itself, so the app asks the first time it opens.
+    func askForMicrophoneIfNeeded() async {
+        guard AVAudioApplication.shared.recordPermission == .undetermined else { return }
+        microphoneAllowed = await AVAudioApplication.requestRecordPermission()
+    }
+
+    /// Asks once; after a refusal only Settings can change it.
+    func allowMicrophone() async {
+        if AVAudioApplication.shared.recordPermission == .denied {
+            if let url = URL(string: UIApplication.openSettingsURLString) { await UIApplication.shared.open(url) }
+            return
+        }
+        microphoneAllowed = await AVAudioApplication.requestRecordPermission()
+    }
+
     /// Re-reads what the keyboard has reported; call when the app comes to the front.
     func refreshSetup() {
         keyboardReady = SharedInbox.read().keyboardSeenAt != nil
+        microphoneAllowed = AVAudioApplication.shared.recordPermission == .granted
         shareSetup()
         // Without Private Cloud Compute, Dreaming uses the user's own service,
         // except Groq: its free tier runs out on a round.
@@ -229,7 +248,8 @@ final class DictationStore {
             providerName: provider.name, baseURL: provider.baseURL.absoluteString, needsKey: provider.needsKey,
             keychainAccount: provider.keychainAccount, chatModel: effectivePolishModel,
             traditionalChinese: language != "en", spellings: spellings + (learned?.terms ?? []),
-            about: learned?.about, customStyle: customStyle.isEmpty ? nil : customStyle
+            about: learned?.about, customStyle: customStyle.isEmpty ? nil : customStyle,
+            speechModel: effectiveTranscriptionModel, language: language, styleID: polishStyleID
         )
         guard SharedInbox.read().polish != setup else { return }
         SharedInbox.update { $0.polish = setup }
