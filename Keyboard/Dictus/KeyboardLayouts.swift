@@ -388,9 +388,10 @@ enum KeyboardLayouts {
             ]
         }
         let sideKeyWidth: CGFloat = 1.5
+        // 123 first, then the globe, as on the system keyboard.
         return [
-            globeKey(),
             KeyDefinition(type: .symbols, size: CGSize(width: sideKeyWidth, height: 1)),
+            globeKey(),
             emoji(sideKeyWidth),
             KeyDefinition(type: .spacebar(name: lang.spaceName), size: CGSize(width: 4.0, height: 1)),
             KeyDefinition(type: .returnkey(name: lang.returnName), size: CGSize(width: 2.0, height: 1)),

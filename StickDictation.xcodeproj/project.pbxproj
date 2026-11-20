@@ -77,6 +77,7 @@
 		716AAC35D16F90120CDCFD80 /* Polish.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F91CAAEF8F82E52024406A4 /* Polish.swift */; };
 		7404EC668F17E39E2A101256 /* SpeechTrim.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14905F337AC0BC3589E8541 /* SpeechTrim.swift */; };
 		7696C4876379DEC411CF53F3 /* UserDictionaryPruneGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7D60FE9ED3720AF1F2DB9FD /* UserDictionaryPruneGate.swift */; };
+		79B2158E7E99005804A107D3 /* EmojiGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12930E8A9715AF7F15F29BD1 /* EmojiGrid.swift */; };
 		7DEDC00B6B83F780C3AB244A /* KeyboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 595045BA881357146FB436C3 /* KeyboardView.swift */; };
 		7EE3310372CA0860D6477115 /* ContractionExpander.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E4CD2B7D20CF4509A48C5A5 /* ContractionExpander.swift */; };
 		8092E870AB4C1C06C524B834 /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEF62973194F8AF88F196FA8 /* Transcriber.swift */; };
@@ -179,6 +180,7 @@
 		0826910C086228FD8EA7ACF2 /* Stick-PCC.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Stick-PCC.entitlements"; sourceTree = "<group>"; };
 		0FA73B9DFA05161D8B8260B6 /* StickKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = StickKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0FE0254BA9214FE40B0BE6A2 /* KeySoundPolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeySoundPolicy.swift; sourceTree = "<group>"; };
+		12930E8A9715AF7F15F29BD1 /* EmojiGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiGrid.swift; sourceTree = "<group>"; };
 		12C6226F6815128ACCBC92AC /* TextDocumentEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextDocumentEditing.swift; sourceTree = "<group>"; };
 		1517882E40628437AFA836FD /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		162D4F87DF6A7B1DED951EF8 /* LabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabView.swift; sourceTree = "<group>"; };
@@ -498,6 +500,7 @@
 			children = (
 				54891211117C50F1A454B09F /* EmojiCategoryBar.swift */,
 				2566D78EBDF277FC04E387BF /* EmojiData.swift */,
+				12930E8A9715AF7F15F29BD1 /* EmojiGrid.swift */,
 				06EFBD52F98D25CF3D48F8BB /* EmojiPickerView.swift */,
 				27E5C3A0068A9A7B027EC08D /* RecentEmojis.swift */,
 			);
@@ -905,6 +908,7 @@
 				CD1145AF8B02D7681242644C /* DictusKeyboardBridge.swift in Sources */,
 				D1721D0CBD297643C3E3FE34 /* EmojiCategoryBar.swift in Sources */,
 				ED184D419F6D16FF57E0C784 /* EmojiData.swift in Sources */,
+				79B2158E7E99005804A107D3 /* EmojiGrid.swift in Sources */,
 				68CB43C7E53A2FA0D12E95DE /* EmojiPickerView.swift in Sources */,
 				68C9BBBC1404D545F074CC09 /* English.swift in Sources */,
 				5919CEA033EDFED9B7E94B02 /* French.swift in Sources */,

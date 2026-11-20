@@ -32,6 +32,11 @@ struct EmojiPickerView: View {
     @State private var searchText: String = ""
     @State private var filteredEmojis: [String] = []
     @State private var searchTask: Task<Void, Never>?
+    @State private var scrollTarget: EmojiGrid.ScrollTarget?
+    @State private var scrollRequests = 0
+
+    /// What Recents shows before anything has been used, as the system picker does.
+    private static let starterRecents = ["👍", "😂", "❤️", "😍", "😊", "🙏", "😭", "🥰", "😘", "🔥", "😁", "👏"]
 
     private let categories = EmojiStore.categories
 
@@ -44,11 +49,11 @@ struct EmojiPickerView: View {
     private var rowCount: Int {
         let gridSpace = availableHeight - headerHeight - categoryBarHeight
         let rowWithSpacing: CGFloat = rowHeight + rowSpacing
-        return max(3, Int(gridSpace / rowWithSpacing))
+        return max(4, Int(gridSpace / rowWithSpacing))
     }
 
     /// Height per emoji row, computed to fill available space evenly.
-    private var rowHeight: CGFloat { 42 }
+    private var rowHeight: CGFloat { 32 }
 
     private var gridRows: [GridItem] {
         Array(repeating: GridItem(.fixed(rowHeight), spacing: rowSpacing), count: rowCount)
@@ -66,30 +71,10 @@ struct EmojiPickerView: View {
 
     // MARK: - Computed data
 
-    /// Returns only the emojis for the currently selected category.
-    /// WHY category pagination: The previous flat grid rendered ALL ~1800 emojis at once,
-    /// causing CoreText to cache every glyph (~65KB each) = 139 MiB. By showing only one
-    /// category at a time (max ~230 emojis), peak memory stays under ~15 MiB.
-    private var currentCategoryEmojis: [EmojiGridItem] {
-        if selectedCategoryID == "recents" {
-            return recentEmojis.enumerated().map { i, emoji in
-                EmojiGridItem(id: "recents_\(i)", emoji: emoji, categoryID: "recents")
-            }
-        }
-        guard let cat = categories.first(where: { $0.id == selectedCategoryID }) else {
-            return []
-        }
-        return cat.emojis.enumerated().map { i, emoji in
-            EmojiGridItem(id: "\(cat.id)_\(i)", emoji: emoji, categoryID: cat.id)
-        }
-    }
-
     private var sectionInfos: [CategoryInfo] {
         var infos: [CategoryInfo] = []
-        if !recentEmojis.isEmpty {
-            let recents = String(localized: "Recents", comment: "Emoji picker section header for recently used emoji (issue #418).")
-            infos.append(CategoryInfo(id: "recents", name: recents, icon: "clock", representativeEmoji: nil))
-        }
+        let recents = String(localized: "Frequently Used", comment: "Emoji picker section header for recently used emoji.")
+        infos.append(CategoryInfo(id: "recents", name: recents, icon: "clock", representativeEmoji: nil))
         for cat in categories {
             infos.append(CategoryInfo(id: cat.id, name: cat.name, icon: cat.icon, representativeEmoji: cat.representativeEmoji))
         }
@@ -114,10 +99,10 @@ struct EmojiPickerView: View {
         .frame(width: availableWidth, height: availableHeight)
         .clipped()
         .onAppear {
-            recentEmojis = RecentEmojis.load()
-            if !recentEmojis.isEmpty {
-                selectedCategoryID = "recents"
-            }
+            // Read once: Recents doesn't reorder under the finger while the picker is open.
+            let saved = RecentEmojis.load()
+            recentEmojis = saved.isEmpty ? Self.starterRecents : saved
+            selectedCategoryID = "recents"
         }
     }
 
@@ -136,35 +121,31 @@ struct EmojiPickerView: View {
         .padding(.top, 4)
         .padding(.bottom, 1)
 
-        // Vertical emoji grid — fills width first, scrolls down for more.
-        // .id(selectedCategoryID) forces SwiftUI to destroy and recreate the grid when
-        // the user switches categories, which releases the old Text views and their
-        // CoreText glyph caches -- this is the key to keeping memory under 50 MiB.
-        ScrollView(.vertical, showsIndicators: false) {
-            LazyVGrid(columns: gridColumns, spacing: 0) {
-                ForEach(currentCategoryEmojis) { item in
-                    Button {
-                        HapticFeedback.keyTapped()
-                        onEmojiInsert(item.emoji)
-                        RecentEmojis.add(item.emoji)
-                        recentEmojis = RecentEmojis.load()
-                    } label: {
-                        Text(item.emoji)
-                            .font(.system(size: 32))
-                            .frame(width: emojiCellWidth, height: rowHeight)
-                    }
-                    .id(item.id)
-                }
+        // Stick: every category in one strip that scrolls sideways; the label
+        // above follows the category at the left edge.
+        EmojiGrid(
+            sections: [EmojiGrid.Section(id: "recents", emojis: recentEmojis)]
+                + categories.map { EmojiGrid.Section(id: $0.id, emojis: $0.emojis) },
+            rows: rowCount,
+            scrollTarget: scrollTarget,
+            onSelect: { emoji in
+                HapticFeedback.keyTapped()
+                onEmojiInsert(emoji)
+                RecentEmojis.add(emoji)
+            },
+            onVisibleSection: { id in
+                if selectedCategoryID != id { selectedCategoryID = id }
             }
-            .padding(.horizontal, 2)
-            .id(selectedCategoryID)
-        }
+        )
+        .frame(maxHeight: .infinity)
 
         EmojiCategoryBar(
             sections: sectionInfos,
             selectedCategoryID: selectedCategoryID,
             onSelectCategory: { id in
                 selectedCategoryID = id
+                scrollRequests += 1
+                scrollTarget = EmojiGrid.ScrollTarget(sectionID: id, request: scrollRequests)
             },
             onSearch: { isSearchActive = true },
             onDelete: onDelete,
