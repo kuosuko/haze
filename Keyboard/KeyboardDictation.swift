@@ -19,6 +19,15 @@ final class KeyboardDictation {
     /// Loudness of the most recent chunks, oldest first, 0…1.
     private(set) var levels: [Float] = Array(repeating: 0, count: KeyboardDictation.levelCount)
     private(set) var style: PolishStyle
+    /// Length of a recording that was cut off (keyboard closed, the process
+    /// ended, or transcription failed), offered back in the bar; nil if none.
+    private(set) var draftSeconds: Int?
+    /// The endpoints the user can pick from, and the one picked; nil tries all
+    /// in order. Re-read each time the keyboard appears.
+    private(set) var endpoints: [SpeechEndpoint] = []
+    private(set) var pinnedEndpoint: SpeechEndpoint?
+    /// Where ↻ sends the last recording; nil hides ↻.
+    private(set) var retryEndpoint: SpeechEndpoint?
 
     @ObservationIgnored weak var controller: UIInputViewController?
     @ObservationIgnored let mic = MicCapture()
@@ -28,15 +37,13 @@ final class KeyboardDictation {
 
     static let levelCount = 56
     private static let styleKey = "dictationStyle"
-    /// Quiet input is raised up to this many times, never past full scale.
-    private static let maxGain: Float = 8
-    private static let targetPeak: Float = 0.9
 
     init() {
         let saved = UserDefaults.standard.string(forKey: Self.styleKey)
         let fromApp = SharedInbox.read().polish?.styleID
         style = PolishStyle.withID(saved ?? fromApp ?? PolishStyle.cleanID)
         mic.onLevel = { [weak self] level in self?.push(level) }
+        mic.onChunk = { [draft] data in draft.append(data) }
     }
 
     /// The app's styles, plus the user's own when they wrote one.
@@ -61,12 +68,16 @@ final class KeyboardDictation {
         }
         clearFailure?.cancel()
         levels = Array(repeating: 0, count: Self.levelCount)
-        peakDB = -40
+        meter = LevelMeter()
         phase = .recording
+        // A new recording replaces a draft left from before.
+        draftSeconds = nil
+        draft.begin()
         work = Task {
             do {
                 try await mic.start()
             } catch {
+                draft.discard()
                 // ✕ while the microphone was still starting is not a failure.
                 guard phase == .recording else { return }
                 if case MicCapture.Failure.noPermission = error {
@@ -84,6 +95,7 @@ final class KeyboardDictation {
         feel()
         work?.cancel()
         mic.cancel()
+        draft.discard()
         phase = .idle
     }
 
@@ -94,24 +106,67 @@ final class KeyboardDictation {
         phase = .working
         work = Task {
             let samples = await mic.stop()
+            draft.close()
             guard !Task.isCancelled else { return }
-            do {
-                let text = try await transcribe(samples)
-                guard !Task.isCancelled else { return }
-                insert(text)
-                phase = .idle
-            } catch {
-                guard !Task.isCancelled else { return }
-                fail(error.localizedDescription)
-            }
+            await type(samples)
         }
     }
 
-    /// The keyboard went away: let go of the microphone.
+    /// Transcribes and types `samples`; the draft goes once the text is in,
+    /// and stays to be offered again if transcription fails.
+    private func type(_ samples: [Int16]) async {
+        do {
+            let (text, endpoint) = try await transcribe(samples, through: SharedInbox.read().speechRoute)
+            guard !Task.isCancelled else { return }
+            remember(samples, typed: insert(text), by: endpoint)
+            draft.discard()
+            draftSeconds = nil
+            phase = .idle
+        } catch {
+            guard !Task.isCancelled else { return }
+            if case Transcriber.Failure.emptyResult = error { draft.discard() }
+            fail(error.localizedDescription)
+            checkDraft()
+        }
+    }
+
+    /// The keyboard went away: let go of the microphone. What was recorded
+    /// stays in the draft for next time.
     func stop() {
         work?.cancel()
         mic.cancel()
+        draft.close()
+        forgetTake()
         if phase == .recording || phase == .working { phase = .idle }
+    }
+
+    // MARK: Cut-off recordings
+
+    @ObservationIgnored private let draft = RecordingDraft()
+
+    /// When the keyboard appears: offer a recording that was cut off.
+    func checkDraft() {
+        guard phase != .recording, phase != .working else { return }
+        let seconds = draft.seconds
+        // Under a second is a tap on the microphone, not something to save.
+        if seconds < 1 { draft.discard(); draftSeconds = nil } else { draftSeconds = seconds }
+    }
+
+    /// 轉成文字: transcribe the cut-off recording and type it here.
+    func recoverDraft() {
+        guard phase == .idle, draftSeconds != nil else { return }
+        feel()
+        let samples = draft.samples()
+        draftSeconds = nil
+        phase = .working
+        work = Task { await type(samples) }
+    }
+
+    /// 刪除: drop the cut-off recording.
+    func discardDraft() {
+        feel()
+        draft.discard()
+        draftSeconds = nil
     }
 
     // MARK: Pipeline
@@ -120,11 +175,13 @@ final class KeyboardDictation {
         var errorDescription: String? { String(localized: "先打開 Stick App，設定轉寫服務") }
     }
 
-    private func transcribe(_ samples: [Int16]) async throws -> String {
+    /// Speech to text through `endpoints`, then polish. Returns the text and
+    /// the endpoint that heard it.
+    private func transcribe(_ samples: [Int16], through endpoints: [SpeechEndpoint]) async throws -> (String, SpeechEndpoint) {
         guard let setup = SharedInbox.read().polish, let baseURL = URL(string: setup.baseURL) else {
             throw NotSetUp()
         }
-        let speech = SpeechTrim.trim(Self.normalized(samples), sampleRate: MicCapture.sampleRate)
+        let speech = SpeechTrim.trim(Loudness.normalized(samples), sampleRate: MicCapture.sampleRate)
         guard speech.hasSpeech else { throw Transcriber.Failure.emptyResult }
         let wav = WAV.encode(speech.samples, sampleRate: MicCapture.sampleRate)
 
@@ -135,39 +192,107 @@ final class KeyboardDictation {
         let key = Keychain.read(setup.keychainAccount) ?? ""
         let language = setup.language ?? "auto"
         let chinese = language != "en"
-        var transcriber = Transcriber(provider: provider, apiKey: key, language: language == "auto" ? nil : language,
-                                      model: setup.speechModel ?? "whisper-large-v3-turbo")
-        transcriber.traditionalChinese = chinese
-        let transcript = try await transcriber.transcribe(audio: wav, filename: "keyboard.wav")
+        let answer = try await SpeechRoute.transcribe(wav, filename: "keyboard.wav", through: endpoints,
+                                                      language: language == "auto" ? nil : language,
+                                                      traditionalChinese: chinese)
+        let transcript = answer.text
 
         let polished = await Polish.run(transcript, style: style, spellings: setup.spellings,
                                         traditionalChinese: chinese, about: setup.about,
                                         provider: provider, apiKey: key, model: setup.chatModel).text
         // The model may still slip into simplified characters.
-        return chinese ? polished.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? polished : polished
+        let text = chinese ? polished.inTraditionalChinese : polished
+        return (text, answer.endpoint)
     }
 
-    /// WebKit's capture runs quiet; raise it so the speech check and the
-    /// provider hear it well.
-    private static func normalized(_ samples: [Int16]) -> [Int16] {
-        let peak = samples.reduce(0) { max($0, Int($1.magnitude)) }
-        guard peak > 0 else { return samples }
-        let gain = min(targetPeak * 32767 / Float(peak), maxGain)
-        guard gain > 1.05 else { return samples }
-        return samples.map { Int16(clamping: Int((Float($0) * gain).rounded())) }
+    /// Returns what went in, a leading space included.
+    @discardableResult
+    private func insert(_ text: String) -> String {
+        controller?.textDocumentProxy.insertDictation(text) ?? text
     }
 
-    /// A space before Latin text that would otherwise touch the previous word.
-    private func insert(_ text: String) {
-        guard let proxy = controller?.textDocumentProxy else { return }
+    // MARK: Endpoints
+
+    /// When the keyboard appears: the app may have changed the list.
+    func refreshEndpoints() {
+        let state = SharedInbox.read()
+        endpoints = state.usableEndpoints
+        pinnedEndpoint = state.pinnedEndpoint
+        if let take = lastTake { retryEndpoint = state.endpoint(after: take.endpointID) }
+    }
+
+    /// Picks one endpoint for every recording from now on; nil tries them all
+    /// in order. The app's settings show the same choice.
+    func pin(_ endpoint: SpeechEndpoint?) {
+        SharedInbox.update { $0.pinnedEndpointID = endpoint?.id }
+        pinnedEndpoint = endpoint
+    }
+
+    // MARK: Retry
+
+    /// The last recording typed here and what it became, for ↻.
+    private struct Take {
+        let samples: [Int16]
+        let typed: String
+        let endpointID: SpeechEndpoint.ID
+    }
+    @ObservationIgnored private var lastTake: Take?
+
+    private func remember(_ samples: [Int16], typed: String, by endpoint: SpeechEndpoint) {
+        lastTake = Take(samples: samples, typed: typed, endpointID: endpoint.id)
+        retryEndpoint = SharedInbox.read().endpoint(after: endpoint.id)
+    }
+
+    private func forgetTake() {
+        lastTake = nil
+        retryEndpoint = nil
+    }
+
+    /// ↻: the same recording through the next endpoint, replacing what was typed.
+    func retry() {
+        guard phase == .idle, let take = lastTake, let target = retryEndpoint else { return }
+        feel()
+        guard isStillTyped(take.typed) else {
+            forgetTake()
+            fail(String(localized: "文字已經改過，沒有替換"))
+            return
+        }
+        phase = .working
+        work = Task {
+            do {
+                let (text, endpoint) = try await transcribe(take.samples, through: [target])
+                guard !Task.isCancelled else { return }
+                guard isStillTyped(take.typed), let proxy = controller?.textDocumentProxy else {
+                    forgetTake()
+                    fail(String(localized: "文字已經改過，沒有替換"))
+                    return
+                }
+                for _ in 0..<take.typed.count { proxy.deleteBackward() }
+                remember(take.samples, typed: insert(text), by: endpoint)
+                phase = .idle
+            } catch {
+                guard !Task.isCancelled else { return }
+                // The next ↻ moves on to the endpoint after the one that failed.
+                lastTake = Take(samples: take.samples, typed: take.typed, endpointID: target.id)
+                retryEndpoint = SharedInbox.read().endpoint(after: target.id)
+                fail(String(localized: "\(target.displayName)：\(error.localizedDescription)"))
+            }
+        }
+    }
+
+    /// The host's text changed: ↻ goes once the typed text is no longer right
+    /// before the cursor.
+    func hostTextChanged() {
+        guard phase == .idle, let take = lastTake, !isStillTyped(take.typed) else { return }
+        forgetTake()
+    }
+
+    /// `typed` sits right before the cursor with nothing selected. Hosts hand
+    /// over only part of a long text, so a tail that matches counts.
+    private func isStillTyped(_ typed: String) -> Bool {
+        guard let proxy = controller?.textDocumentProxy, (proxy.selectedText ?? "").isEmpty else { return false }
         let before = proxy.documentContextBeforeInput ?? ""
-        let needsSpace = before.last.map { !$0.isWhitespace && !Self.isIdeograph($0) } ?? false
-            && text.first.map { $0.isLetter && !Self.isIdeograph($0) } ?? false
-        proxy.insertText((needsSpace ? " " : "") + text)
-    }
-
-    private static func isIdeograph(_ c: Character) -> Bool {
-        c.unicodeScalars.first?.properties.isIdeographic ?? false
+        return before.hasSuffix(typed) || (before.count >= 8 && typed.hasSuffix(before))
     }
 
     /// Opens the Stick app, where the microphone is allowed.
@@ -184,20 +309,11 @@ final class KeyboardDictation {
         }
     }
 
-    /// The loudest recent level in dB. The bars are drawn against it, so a
-    /// quiet voice fills them as much as a loud one; it falls back slowly.
-    @ObservationIgnored private var peakDB: Float = -40
-    /// Bars cover this many dB below the peak; quieter is silence.
-    private static let rangeDB: Float = 30
-    /// The peak never drops below this, so room noise doesn't fill the bars.
-    private static let minimumPeakDB: Float = -50
+    @ObservationIgnored private var meter = LevelMeter()
 
     private func push(_ level: Float) {
         guard phase == .recording else { return }
-        let db = 20 * log10(max(level, 1e-6))
-        peakDB = max(db, max(peakDB - 0.15, Self.minimumPeakDB))
-        let height = min(max((db - (peakDB - Self.rangeDB)) / Self.rangeDB, 0), 1)
-        levels = Array((levels + [height]).suffix(Self.levelCount))
+        levels = Array((levels + [meter.height(of: level)]).suffix(Self.levelCount))
     }
 
     private func feel() {

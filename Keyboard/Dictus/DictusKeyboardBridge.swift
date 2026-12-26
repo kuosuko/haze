@@ -329,6 +329,63 @@ final class DictusKeyboardBridge: NSObject,
         HapticFeedback.cursorMoved()
     }
 
+    // MARK: - Swipe typing (Stick)
+
+    func didBeginGlide() {
+        SwipeTyping.shared.prepare()
+    }
+
+    func didGlide(_ path: [CGPoint], keys: [Character: CGRect]) {
+        let page = keyboardView?.page
+        // Learned words that a swipe can spell: letters only.
+        let learned = Set(UserDictionary.shared.allLearnedWords.keys.map { $0.lowercased() }
+            .filter { $0.count >= 2 && $0.allSatisfy { $0.isASCII && $0.isLetter } })
+        SwipeTyping.shared.decode(path, keys: keys, learned: learned) { [weak self] decoded in
+            self?.typeSwiped(decoded, shifted: page == .shifted, capsLock: page == .capslock)
+        }
+    }
+
+    /// Types the best reading of a swipe, with a space before it when the
+    /// text before needs one and none after (the next swipe adds its own, a
+    /// tap on space or a mark goes straight on), and offers the others.
+    private func typeSwiped(_ decoded: [String], shifted: Bool, capsLock: Bool) {
+        let forms = SwipeTyping.written(decoded).map {
+            SwipeTyping.cased($0, shifted: shifted, capsLock: capsLock)
+        }
+        guard let word = forms.first, let proxy = controller?.textDocumentProxy else { return }
+        learnWordMovedPast()
+        suggestionState?.pendingUndo = nil
+
+        let lead = SwipeTyping.needsLeadingSpace(after: proxy.documentContextBeforeInput ?? "") ? " " : ""
+        let mirrorBefore = mirrorLength()
+        proxy.insertText(lead + word)
+        observeMirror(before: mirrorBefore, inserted: (lead + word).count)
+        secondToLastInsertedCharacter = word.count > 1 ? String(word.suffix(2).prefix(1)) : lead
+        lastInsertedCharacter = word.last.map(String.init)
+
+        if keyboardView?.page == .shifted {
+            keyboardView?.page = .normal
+            isManualShift = false
+        }
+        suggestionState?.showSwipeAlternatives(typed: word, alternatives: Array(forms.dropFirst().prefix(3)))
+        updateCapitalization()
+        updateAccentKeyDisplay()
+    }
+
+    /// Swaps the word swipe typing just typed for one of its alternatives.
+    /// False when the text before the cursor no longer ends with it.
+    @discardableResult
+    func replaceSwiped(_ typed: String, with replacement: String) -> Bool {
+        guard let proxy = controller?.textDocumentProxy,
+              (proxy.documentContextBeforeInput ?? "").hasSuffix(typed) else { return false }
+        let mirrorBefore = mirrorLength()
+        for _ in typed { proxy.deleteBackward() }
+        proxy.insertText(replacement)
+        observeMirror(before: mirrorBefore, deleted: typed.count, inserted: replacement.count)
+        lastInsertedCharacter = replacement.last.map(String.init)
+        return true
+    }
+
     // MARK: - GiellaKeyboardViewKeyboardKeyDelegate
 
     @objc func didTriggerKeyboardButton(sender: UIView, forEvent event: UIEvent) {
@@ -378,6 +435,7 @@ final class DictusKeyboardBridge: NSObject,
         if AutocorrectTrigger.commitsWord(character) {
             autocorrectBeforeCursor(trailing: "")
         }
+        pullSpaceBeforeMark(character)
 
         // Insert the character. When on shifted/capslock page, the key definition
         // already contains the uppercase character, so we insert as-is.
@@ -409,9 +467,11 @@ final class DictusKeyboardBridge: NSObject,
         suggestionState?.updateAsync(context: context)
     }
 
-    /// Handle backspace/delete key. Always deletes one character.
-    /// Autocorrect undo is handled by tapping the suggestion bar, not backspace.
+    /// Handle backspace/delete key. Deletes one character, except right after an
+    /// autocorrection, where it takes the correction back (see below).
     private func handleBackspace() {
+        if revertCorrectionOnBackspace() { return }
+
         // #530: THE measured trigger. In the 2026-09-10 capture this deleteBackward()
         // never reached the mirror — the keyboard's prediction went 54 to 53 while the
         // mirror stayed at 49 — and every character count taken off the mirror after
@@ -439,6 +499,80 @@ final class DictusKeyboardBridge: NSObject,
         let context = controller?.textDocumentProxy.documentContextBeforeInput
         noteDeletion(before: contextBefore, after: context)
         suggestionState?.updateAsync(context: context)
+    }
+
+    /// Stick: a backspace right after an autocorrection takes it back, as on
+    /// Gboard: `teh` + space wrote `the `, and backspace leaves `teh` with the caret
+    /// after it. The position counts as refused, so the next space keeps the word,
+    /// and the word is learned only if the user moves on past it unchanged, as
+    /// with a tap on the undo chip (#872). Once anything is typed after the
+    /// correction, backspace deletes as usual.
+    private func revertCorrectionOnBackspace() -> Bool {
+        guard let undo = suggestionState?.pendingUndo, undo.insertedSpace, !undo.atCaret,
+              let proxy = controller?.textDocumentProxy,
+              let context = proxy.documentContextBeforeInput,
+              context.hasSuffix(undo.correctedWord + " ")
+        else { return false }
+        let deleteCount = undo.correctedWord.count + 1
+        let prefix = Substring(context).dropLast(deleteCount)
+        guard prefix.last.map({ !$0.isLetter && !$0.isNumber }) ?? true else { return false }
+
+        let mirrorBefore = mirrorLength()
+        for _ in 0..<deleteCount { proxy.deleteBackward() }
+        proxy.insertText(undo.originalWord)
+        observeMirror(before: mirrorBefore, deleted: deleteCount, inserted: undo.originalWord.count)
+        lastInsertedCharacter = undo.originalWord.last.map(String.init)
+        secondToLastInsertedCharacter = nil
+        suggestionState?.pendingUndo = nil
+
+        if let memory = rejectionMemory {
+            memory.correctionUndone(prefix: prefix, original: undo.originalWord)
+            // Same as the undo chip: a host without a document identifier keeps
+            // no memory, so nothing could be learned later.
+            if !memory.remembersRefusals { UserDictionary.shared.learn(undo.originalWord) }
+        }
+        updateCapitalization()
+        updateAccentKeyDisplay()
+        suggestionState?.updateAsync(context: proxy.documentContextBeforeInput)
+        return true
+    }
+
+    /// Stick: `.` `,` `?` `!` typed right after the space that ended a word take
+    /// that space's place: `the ` + `.` is `the.`. Without it, a backspace to
+    /// remove the space would take back a correction instead.
+    private func pullSpaceBeforeMark(_ character: String) {
+        guard [".", ",", "?", "!"].contains(character), lastInsertedCharacter == " ",
+              let proxy = controller?.textDocumentProxy,
+              let context = proxy.documentContextBeforeInput, context.hasSuffix(" "),
+              let beforeSpace = context.dropLast().last, beforeSpace.isLetter || beforeSpace.isNumber
+        else { return }
+        let mirrorBefore = mirrorLength()
+        proxy.deleteBackward()
+        observeMirror(before: mirrorBefore, deleted: 1)
+    }
+
+    /// Stick: the caret moved without typing. When it lands at the end of a
+    /// recent correction, or leaves one the bar was offering to take back, the
+    /// bar is refreshed; otherwise it is left alone, as before.
+    func caretMoved() {
+        guard let state = suggestionState, let memory = rejectionMemory else { return }
+        let context = controller?.textDocumentProxy.documentContextBeforeInput
+        let atCaret = memory.correctionAtCaret(context: context)
+        let offering = state.pendingUndo?.atCaret == true
+        guard atCaret != nil || offering else { return }
+        if atCaret == nil {
+            state.pendingUndo = nil
+            state.clear()
+        }
+        state.updateAsync(context: context)
+    }
+
+    /// Drops a pending undo once the host's text no longer holds the corrected
+    /// word before the caret.
+    func dropStaleUndo() {
+        guard let undo = suggestionState?.pendingUndo else { return }
+        let context = controller?.textDocumentProxy.documentContextBeforeInput ?? ""
+        if !context.contains(undo.correctedWord) { suggestionState?.pendingUndo = nil }
     }
 
     /// Delete one word backwards (used during accelerated backspace repeat).
@@ -891,7 +1025,7 @@ final class DictusKeyboardBridge: NSObject,
                 previousWord: previousWord
             ) {
             case .applied:
-                memory.correctionApplied(prefix: prefix, corrected: correction)
+                memory.correctionApplied(prefix: prefix, original: freshWord, corrected: correction)
                 return true
 
             case .refused(let reason):

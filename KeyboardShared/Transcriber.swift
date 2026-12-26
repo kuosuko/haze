@@ -65,6 +65,12 @@ struct Transcriber: Sendable {
     var traditionalChinese = true
     /// Picked from the provider's live list (`ProviderModels`).
     var model: String
+    /// Seconds without progress before giving up. Short when another endpoint
+    /// waits behind this one: moving on beats waiting.
+    var timeout: TimeInterval = 15
+    /// One quick retry on a dropped connection; off when another endpoint is
+    /// the retry.
+    var retriesOnce = true
 
     /// Opens the TLS connection while the user is still talking, so the
     /// upload afterwards does not wait for a handshake. URLSession.shared
@@ -86,7 +92,7 @@ struct Transcriber: Sendable {
         var request = URLRequest(url: provider.endpoint("audio/transcriptions"))
         request.httpMethod = "POST"
         // Turbo answers in well under a second; past this, retrying beats waiting.
-        request.timeoutInterval = 15
+        request.timeoutInterval = timeout
         if !apiKey.isEmpty { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
 
@@ -94,36 +100,40 @@ struct Transcriber: Sendable {
         if let language, !language.isEmpty { fields["language"] = language }
 
         let body = Self.multipart(fields: fields, file: audio, filename: filename, boundary: boundary)
-        let (data, status) = try await Self.send(request, body: body, trace: trace)
+        let (data, status) = try await Self.send(request, body: body, attempts: retriesOnce ? 2 : 1, trace: trace)
 
         guard status == 200 else {
             let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error.message
             throw Failure.http(provider.name, status, message ?? HTTPURLResponse.localizedString(forStatusCode: status))
         }
+        return try Self.text(from: data, traditionalChinese: traditionalChinese)
+    }
+
+    /// The words in a `{"text": …}` answer, cleaned up.
+    static func text(from data: Data, traditionalChinese: Bool) throws -> String {
         var text = try JSONDecoder().decode(Result.self, from: data).text
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        if traditionalChinese {
-            text = text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? text
-        }
-        guard !text.isEmpty, !Self.isSilencePhrase(text) else { throw Failure.emptyResult }
+        if traditionalChinese { text = text.inTraditionalChinese }
+        guard !text.isEmpty, !isSilencePhrase(text) else { throw Failure.emptyResult }
         return text
     }
 
     /// One quick retry for the failures that a second try usually fixes: a
     /// reused connection the server had already closed, a dropped network
     /// while switching between Wi-Fi and cellular, a busy server.
-    private static func send(_ request: URLRequest, body: Data, trace: NetworkTrace?) async throws -> (Data, Int) {
-        for attempt in 1...2 {
+    static func send(_ request: URLRequest, body: Data, attempts: Int, trace: NetworkTrace?,
+                     session: URLSession = .shared) async throws -> (Data, Int) {
+        for attempt in 1...attempts {
             do {
-                let (data, response) = try await URLSession.shared.upload(for: request, from: body, delegate: trace)
+                let (data, response) = try await session.upload(for: request, from: body, delegate: trace)
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
                 trace?.note("HTTP \(status)")
-                if attempt == 1, status == 429 || status >= 500 {
+                if attempt < attempts, status == 429 || status >= 500 {
                     try await Task.sleep(for: .milliseconds(400))
                     continue
                 }
                 return (data, status)
-            } catch let error as URLError where attempt == 1 && retryable.contains(error.code) {
+            } catch let error as URLError where attempt < attempts && retryable.contains(error.code) {
                 trace?.note("retry after \(error.code.rawValue)")
                 try await Task.sleep(for: .milliseconds(250))
             }
@@ -141,7 +151,7 @@ struct Transcriber: Sendable {
         return silencePhrases.contains(String(String.UnicodeScalarView(bare)))
     }
 
-    private static func multipart(fields: [String: String], file: Data, filename: String, boundary: String) -> Data {
+    static func multipart(fields: [String: String], file: Data, filename: String, boundary: String) -> Data {
         var body = Data()
         func line(_ string: String) { body.append(Data((string + "\r\n").utf8)) }
         for (name, value) in fields.sorted(by: { $0.key < $1.key }) {
@@ -164,5 +174,14 @@ struct Transcriber: Sendable {
     private struct ErrorBody: Decodable {
         struct Detail: Decodable { let message: String }
         let error: Detail
+    }
+}
+
+extension String {
+    /// Kana make it Japanese, where 国 is not a Simplified 國.
+    var hasKana: Bool { unicodeScalars.contains { (0x3041...0x30FF).contains($0.value) && $0.value != 0x30FB } }
+
+    var inTraditionalChinese: String {
+        hasKana ? self : applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? self
     }
 }

@@ -17,6 +17,21 @@ final class SuggestionTaps {
         let suggestion = suggestionState.suggestions[index]
         guard let proxy = bridge?.controller?.textDocumentProxy else { return }
 
+        // Swipe alternatives (Stick): swap the swiped word in place; the one it
+        // replaced becomes an alternative.
+        if suggestionState.mode == .swipeAlternatives, let typed = suggestionState.swiped {
+            // The typed word itself: it is already in the text.
+            if suggestion == typed { return }
+            if bridge?.replaceSwiped(typed, with: suggestion) == true {
+                let others = [typed] + suggestionState.suggestions.filter { $0 != suggestion && $0 != typed }
+                suggestionState.showSwipeAlternatives(typed: suggestion, alternatives: Array(others.prefix(3)))
+            } else {
+                suggestionState.clear()
+            }
+            HapticFeedback.keyTapped()
+            return
+        }
+
         // Prediction mode: insert word + trailing space, bypass autocorrect, chain predictions.
         if suggestionState.mode == .predictions {
             bridge?.handlePredictionTap(word: suggestion)

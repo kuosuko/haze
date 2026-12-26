@@ -1,5 +1,6 @@
 // DictusKeyboard/Views/EmojiPickerView.swift
 import SwiftUI
+import UIKit
 import AudioToolbox
 
 /// Shared model for category bar items (recents + standard categories).
@@ -81,17 +82,9 @@ struct EmojiPickerView: View {
             HapticFeedback.keyTapped()
             isSearchActive = true
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                Text(String(localized: "Search Emoji"))
-                Spacer(minLength: 0)
-            }
-            .font(.system(size: 16))
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 10)
-            .frame(height: 34)
-            .background(Capsule().fill(Color.primary.opacity(0.07)))
-            .contentShape(Capsule())
+            SystemSearchField(text: .constant(""), isActive: false)
+                .frame(height: 36)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 8)
@@ -103,7 +96,9 @@ struct EmojiPickerView: View {
         EmojiGrid(
             sections: [EmojiGrid.Section(id: "recents", emojis: recentEmojis)]
                 + categories.map { EmojiGrid.Section(id: $0.id, emojis: $0.emojis) },
-            rows: 4,
+            // Apple's picker shows three rows of large emoji on a wide screen
+            // (the unfolded Duo) and four on a phone-width one.
+            rows: availableWidth >= 600 ? 3 : 4,
             scrollTarget: scrollTarget,
             onSelect: { emoji in
                 HapticFeedback.keyTapped()
@@ -192,42 +187,11 @@ struct EmojiPickerView: View {
         }
     }
 
-    /// The same capsule as the field on the emoji page, now with what was typed.
+    /// The field from the emoji page, now editing.
     private var searchInputBar: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(.secondary)
-            if searchText.isEmpty {
-                caret
-                Text(String(localized: "Search Emoji"))
-                    .foregroundStyle(.secondary)
-            } else {
-                Text(searchText)
-                    .foregroundStyle(.primary)
-                caret
-            }
-            Spacer(minLength: 0)
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .font(.system(size: 16))
-        .lineLimit(1)
-        .padding(.horizontal, 10)
-        .frame(height: 34)
-        .background(Capsule().fill(Color.primary.opacity(0.07)))
-    }
-
-    private var caret: some View {
-        Rectangle()
-            .fill(Color.primary)
-            .frame(width: 2, height: 19)
+        SystemSearchField(text: $searchText, isActive: true)
+            .frame(height: 36)
+            .onAppear { AppleEmojiSearch.warmUp() }
     }
 
     /// Emojis to show in search mode row.
@@ -242,12 +206,33 @@ struct EmojiPickerView: View {
 
     // MARK: - Search logic (debounced, pre-computed names)
 
-    /// Stick: English only, matched against Unicode emoji names.
+    /// Stick: English only. Apple's search first (it knows meanings), with
+    /// the half-typed last word completed so results come before it's done
+    /// ("hap" → happy), then emoji whose Unicode names contain the text.
     private func performSearch(query: String) -> [String] {
-        searchUnicodeName(query: query.lowercased())
+        let query = query.lowercased().trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return [] }
+        var found = AppleEmojiSearch.emojis(for: query)
+        if let last = query.split(separator: " ").last, last.count >= 2, query.last != " " {
+            let head = query.dropLast(last.count)
+            for word in Self.completions(of: String(last)).prefix(3) where word != last {
+                found += AppleEmojiSearch.emojis(for: head + word)
+            }
+        }
+        found += searchUnicodeName(query: query)
+        var seen = Set<String>()
+        return Array(found.filter { seen.insert($0).inserted }.prefix(maxSearchResults))
     }
 
-    private let maxSearchResults = 30
+    private static let checker = UITextChecker()
+
+    /// Words starting with `prefix`, likeliest first.
+    private static func completions(of prefix: String) -> [String] {
+        let range = NSRange(location: 0, length: (prefix as NSString).length)
+        return checker.completions(forPartialWordRange: range, in: prefix, language: "en_US") ?? []
+    }
+
+    private let maxSearchResults = 60
 
     private func searchUnicodeName(query: String) -> [String] {
         var results: [String] = []
@@ -274,6 +259,9 @@ private struct RenderedEmoji: View {
     var body: some View {
         if let image = EmojiRenderer.shared.image(for: emoji) {
             Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .padding(2)
         } else {
             Text(emoji).font(.system(size: 30))
         }
@@ -377,5 +365,121 @@ private struct SearchKey<Label: View>: View {
 private struct SearchKeyStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.55 : 1)
+    }
+}
+
+// MARK: - Apple's emoji search
+
+/// The system keyboard's emoji search, from Apple's private CoreEmoji
+/// framework: it knows what emoji mean, so "tired" finds 😴🥱 and "love"
+/// finds 🥰, where matching Unicode names finds only emoji named so. Looked
+/// up at run time; without the framework or its symbols, search falls back
+/// to names. Private API: fine for a keyboard installed from Xcode, likely
+/// refused by App Review. Whole words only ("hap" finds nothing).
+@MainActor
+enum AppleEmojiSearch {
+    private typealias CreateLocaleData = @convention(c) (CFString) -> UnsafeMutableRawPointer?
+    private typealias TokensForString = @convention(c) (
+        UnsafeMutableRawPointer, CFString, CFRange, Int, UnsafeMutableRawPointer?) -> Unmanaged<CFArray>?
+    private typealias TokenString = @convention(c) (UnsafeRawPointer) -> Unmanaged<CFString>?
+
+    private struct Engine {
+        let tokens: TokensForString
+        let string: TokenString
+        let english: UnsafeMutableRawPointer
+    }
+
+    /// Search types, read off CoreEmoji: 1 is the short list the predictive
+    /// bar offers; 0 adds looser matches (🙆 for "happy").
+    private static let searchTypes = [1, 0]
+
+    private static let engine: Engine? = {
+        guard let handle = dlopen("/System/Library/PrivateFrameworks/CoreEmoji.framework/CoreEmoji", RTLD_NOW),
+              let create = dlsym(handle, "CEMCreateEmojiLocaleData"),
+              let tokens = dlsym(handle, "CEMEmojiLocaleDataCreateEmojiTokensForString"),
+              let string = dlsym(handle, "CEMEmojiTokenGetString"),
+              let english = unsafeBitCast(create, to: CreateLocaleData.self)("en" as CFString)
+        else { return nil }
+        return Engine(tokens: unsafeBitCast(tokens, to: TokensForString.self),
+                      string: unsafeBitCast(string, to: TokenString.self),
+                      english: english)
+    }()
+
+    /// Loads the search data ahead of the first query.
+    static func warmUp() { _ = engine }
+
+    /// Emoji for `query`, closest first.
+    static func emojis(for query: String) -> [String] {
+        guard let engine, !query.isEmpty else { return [] }
+        let text = query as CFString
+        let range = CFRange(location: 0, length: CFStringGetLength(text))
+        var found: [String] = []
+        for type in searchTypes {
+            guard let array = engine.tokens(engine.english, text, range, type, nil)?.takeRetainedValue() else { continue }
+            for index in 0..<CFArrayGetCount(array) {
+                guard let token = CFArrayGetValueAtIndex(array, index),
+                      let emoji = engine.string(token)?.takeUnretainedValue() as String?,
+                      !found.contains(emoji) else { continue }
+                found.append(emoji)
+            }
+        }
+        return found
+    }
+}
+
+// MARK: - Search field
+
+/// The system's search field (`UISearchTextField`), not a drawn copy: its
+/// shape, colours, placeholder, clear button and blinking caret are the
+/// ones the system emoji keyboard shows. Text comes from `MiniSearchKeyboard`;
+/// the field is first responder only so it shows its caret, and gets an
+/// empty input view so nothing else tries to type into it.
+private struct SystemSearchField: UIViewRepresentable {
+    @Binding var text: String
+    /// Editing: caret and clear button. Otherwise a still picture of the field.
+    let isActive: Bool
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeUIView(context: Context) -> UISearchTextField {
+        let field = UISearchTextField()
+        field.placeholder = String(localized: "Search Emoji")
+        field.inputView = UIView()
+        field.inputAssistantItem.leadingBarButtonGroups = []
+        field.inputAssistantItem.trailingBarButtonGroups = []
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.delegate = context.coordinator
+        field.isUserInteractionEnabled = isActive
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        if isActive {
+            DispatchQueue.main.async { field.becomeFirstResponder() }
+        }
+        return field
+    }
+
+    func updateUIView(_ field: UISearchTextField, context: Context) {
+        context.coordinator.text = $text
+        if field.text != text { field.text = text }
+    }
+
+    static func dismantleUIView(_ field: UISearchTextField, coordinator: Coordinator) {
+        field.resignFirstResponder()
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var text: Binding<String>
+
+        init(text: Binding<String>) { self.text = text }
+
+        func textFieldShouldClear(_ textField: UITextField) -> Bool {
+            text.wrappedValue = ""
+            return true
+        }
+
+        /// Typing comes from the search keys, never from the field itself.
+        func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange,
+                       replacementString string: String) -> Bool { false }
     }
 }

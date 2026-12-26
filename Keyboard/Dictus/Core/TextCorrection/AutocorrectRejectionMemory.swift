@@ -56,6 +56,7 @@ public final class AutocorrectRejectionMemory {
 
     private struct Applied {
         let key: String
+        let original: String
         let corrected: String
     }
 
@@ -131,11 +132,11 @@ public final class AutocorrectRejectionMemory {
         offsets.removeAll()
     }
 
-    /// Dictus replaced the word after `prefix` with `corrected`.
-    public func correctionApplied(prefix: Substring, corrected: String) {
+    /// Dictus replaced `original`, the word after `prefix`, with `corrected`.
+    public func correctionApplied(prefix: Substring, original: String, corrected: String) {
         let key = remember(prefix)
         applied.removeAll { $0.key == key }
-        applied.append(Applied(key: key, corrected: corrected))
+        applied.append(Applied(key: key, original: original, corrected: corrected))
         if applied.count > Self.watchedCorrections { applied.removeFirst() }
     }
 
@@ -155,6 +156,22 @@ public final class AutocorrectRejectionMemory {
             applied.remove(at: index)
             reject(correction.key)
             return correction.corrected
+        }
+        return nil
+    }
+
+    /// A recent correction whose corrected text the caret sits right after, intact
+    /// and at its own position: the user came back to it, by backspacing over what
+    /// followed or by moving the caret, and the bar can offer to take it back.
+    /// Nil after whitespace, and once a letter of the correction was erased (that
+    /// backspace refused it, see `textDeleted`).
+    public func correctionAtCaret(context: String?) -> (original: String, corrected: String)? {
+        guard let context, let last = context.last, !last.isWhitespace else { return nil }
+        for correction in applied.reversed() where context.hasSuffix(correction.corrected) {
+            let prefix = Substring(context).dropLast(correction.corrected.count)
+            if Self.positionKey(prefix: prefix) == correction.key {
+                return (correction.original, correction.corrected)
+            }
         }
         return nil
     }

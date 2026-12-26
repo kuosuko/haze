@@ -71,6 +71,12 @@ enum SharedInbox {
         var keyboardSeenAt: Date?
         var polish: PolishSetup?
         var refine: RefineRequest?
+        /// Where speech goes, tried in this order. nil until the app first
+        /// sets them up from the provider it already had.
+        var endpoints: [SpeechEndpoint]?
+        /// One endpoint picked for now, in the keyboard or settings; nil tries
+        /// them all in order.
+        var pinnedEndpointID: UUID?
 
         var latest: Item? { recent.first }
     }

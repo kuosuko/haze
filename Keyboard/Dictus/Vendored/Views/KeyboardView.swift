@@ -28,6 +28,11 @@ protocol GiellaKeyboardViewDelegate: AnyObject {
     /// fires its haptic and its click on that answer (#390), and stops on it (#419).
     func didTriggerRepeat(_ key: KeyDefinition, wordMode: Bool) -> KeyRepeatOutcome
     func didMoveCursor(_ movement: Int)
+    /// A finger started sliding across the letters: swipe typing (Stick).
+    func didBeginGlide()
+    /// The finger lifted at the end of a swipe. `path` and `keys` (the letter
+    /// keys' frames, lowercase) are in the key grid's coordinates.
+    func didGlide(_ path: [CGPoint], keys: [Character: CGRect])
 }
 
 @objc protocol GiellaKeyboardViewKeyboardKeyDelegate {
@@ -537,6 +542,137 @@ final internal class GiellaKeyboardView: UIView,
         delegate?.didMoveCursor(movedCursor)
     }
 
+    // MARK: - Swipe typing (Stick)
+
+    /// One finger on a letter, until it either lifts as a tap or slides far
+    /// and fast enough to be a swipe (FlorisBoard's rule: more than a key's
+    /// width at over 0.1 pt/ms, within half a second of touching down).
+    private struct GlideTrack {
+        let touch: UITouch
+        let start: CGPoint
+        let startTime: TimeInterval
+        var points: [CGPoint]
+        var isGliding = false
+    }
+
+    private var glide: GlideTrack?
+    private static let glideDetectWindow: TimeInterval = 0.5
+    private static let glideMinSpeed: CGFloat = 100 // pt per second
+    /// How much of the path behind the finger the trail shows, in points.
+    private static let glideTrailLength: CGFloat = 220
+
+    private lazy var glideTrail: CAShapeLayer = {
+        let trail = CAShapeLayer()
+        trail.fillColor = nil
+        trail.lineWidth = 6
+        trail.lineCap = .round
+        trail.lineJoin = .round
+        layer.addSublayer(trail)
+        return trail
+    }()
+
+    private var isLettersPage: Bool {
+        page == .normal || page == .shifted || page == .capslock
+    }
+
+    private var letterKeyWidth: CGFloat {
+        letterKeyFrames().values.first?.width ?? 32
+    }
+
+    /// The letter keys' frames on the current page, by lowercase letter.
+    func letterKeyFrames() -> [Character: CGRect] {
+        var frames: [Character: CGRect] = [:]
+        for (section, row) in currentPage.enumerated() {
+            for (item, key) in row.enumerated() {
+                guard case let .input(string, _) = key.type, string.count == 1,
+                      let letter = string.lowercased().first, letter.isLetter, letter.isASCII,
+                      let frame = collectionView.layoutAttributesForItem(at: IndexPath(item: item, section: section))?.frame
+                else { continue }
+                frames[letter] = frame
+            }
+        }
+        return frames
+    }
+
+    private func startGlideTracking(_ touches: Set<UITouch>) {
+        guard glide == nil, touches.count == 1, let touch = touches.first, isLettersPage,
+              let key = activeKey?.key, case let .input(string, _) = key.type,
+              string.count == 1, string.first?.isLetter == true else { return }
+        let point = touch.location(in: collectionView)
+        glide = GlideTrack(touch: touch, start: point, startTime: touch.timestamp, points: [point])
+    }
+
+    /// Follows the tracked finger. True while it is swiping, so the caller
+    /// leaves key highlighting alone.
+    private func trackGlide(_ touches: Set<UITouch>, event: UIEvent?) -> Bool {
+        guard var track = glide, let touch = touches.first(where: { $0 === track.touch }) else { return false }
+        let samples = event?.coalescedTouches(for: touch) ?? [touch]
+        let point = touch.location(in: collectionView)
+        let width = letterKeyWidth
+
+        if !track.isGliding {
+            let distance = hypot(point.x - track.start.x, point.y - track.start.y)
+            let elapsed = max(touch.timestamp - track.startTime, 0.001)
+            if distance > width, distance / CGFloat(elapsed) > Self.glideMinSpeed {
+                track.isGliding = true
+                // The first key's tap is taken back: no character, no bubble.
+                removeAllOverlays()
+                activeKey = nil
+                delegate?.didBeginGlide()
+            } else if elapsed > Self.glideDetectWindow {
+                glide = nil
+                return false
+            }
+        }
+
+        let spacing = width / 4
+        for sample in samples {
+            let p = sample.location(in: collectionView)
+            if let last = track.points.last, hypot(p.x - last.x, p.y - last.y) < spacing { continue }
+            track.points.append(p)
+        }
+        glide = track
+        if track.isGliding {
+            drawGlideTrail(track.points + [point])
+        }
+        return track.isGliding
+    }
+
+    /// The last stretch of the path, thick under the finger.
+    private func drawGlideTrail(_ points: [CGPoint]) {
+        var tail: [CGPoint] = []
+        var length: CGFloat = 0
+        for p in points.reversed() {
+            if let previous = tail.last { length += hypot(p.x - previous.x, p.y - previous.y) }
+            tail.append(p)
+            if length > Self.glideTrailLength { break }
+        }
+        let path = UIBezierPath()
+        for (i, p) in tail.reversed().enumerated() {
+            let q = collectionView.convert(p, to: self)
+            if i == 0 { path.move(to: q) } else { path.addLine(to: q) }
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        glideTrail.strokeColor = UIColor.systemBlue.withAlphaComponent(0.45)
+            .resolvedColor(with: traitCollection).cgColor
+        glideTrail.opacity = 1
+        glideTrail.path = path.cgPath
+        CATransaction.commit()
+    }
+
+    private func fadeGlideTrail() {
+        guard glideTrail.path != nil else { return }
+        CATransaction.begin()
+        CATransaction.setAnimationDuration(0.18)
+        CATransaction.setCompletionBlock { [weak self] in
+            guard self?.glide?.isGliding != true else { return }
+            self?.glideTrail.path = nil
+        }
+        glideTrail.opacity = 0
+        CATransaction.commit()
+    }
+
     // MARK: - Input handling
 
     struct KeyTriggerTiming {
@@ -704,6 +840,13 @@ final internal class GiellaKeyboardView: UIView,
             return
         }
 
+        // Swipe typing: other fingers are ignored mid-swipe; one landing before
+        // the swipe started means fast typing, so the first was a tap.
+        if let glide {
+            if glide.isGliding { return }
+            self.glide = nil
+        }
+
         if let key = activeKey?.key {
             if key.type.triggersOnTouchUp {
                 if let delegate = delegate {
@@ -714,6 +857,7 @@ final internal class GiellaKeyboardView: UIView,
         }
 
         handleTouches(touches)
+        startGlideTracking(touches)
     }
 
     /// Play `key`'s click, if it has one. Silent keys (spacer, caps) play nothing.
@@ -789,9 +933,13 @@ final internal class GiellaKeyboardView: UIView,
         )
     }
 
-    override func touchesMoved(_ touches: Set<UITouch>, with _: UIEvent?) {
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
         if let longpressController = self.longpressController, let touch = touches.first {
             longpressController.touchesMoved(touch.location(in: collectionView))
+            return
+        }
+
+        if trackGlide(touches, event: event) {
             return
         }
 
@@ -832,6 +980,8 @@ final internal class GiellaKeyboardView: UIView,
     override func touchesCancelled(_: Set<UITouch>, with _: UIEvent?) {
         longpressController = nil
         activeKey = nil
+        glide = nil
+        fadeGlideTrail()
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with _: UIEvent?) {
@@ -840,6 +990,16 @@ final internal class GiellaKeyboardView: UIView,
             removeAllOverlays()
             activeKey = nil
             return
+        }
+
+        if let glide, touches.contains(where: { $0 === glide.touch }) {
+            self.glide = nil
+            if glide.isGliding {
+                fadeGlideTrail()
+                activeKey = nil
+                delegate?.didGlide(glide.points, keys: letterKeyFrames())
+                return
+            }
         }
 
         if let activeKey = activeKey {
@@ -888,6 +1048,8 @@ final internal class GiellaKeyboardView: UIView,
     }
 
     @objc func touchesFoundLongpress(_ longpressGestureRecognizer: UILongPressGestureRecognizer) {
+        // A pause during a swipe is part of the swipe, not a hold.
+        if glide?.isGliding == true { return }
         let longpressPoint = clampedPoint(longpressGestureRecognizer.location(in: collectionView))
         if let indexPath = collectionView.indexPathForItem(at: longpressPoint),
             longpressController == nil {

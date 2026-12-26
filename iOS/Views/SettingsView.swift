@@ -57,6 +57,16 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        EndpointsView(store: store)
+                    } label: {
+                        LabeledContent(String(localized: "轉寫端點"), value: endpointSummary)
+                    }
+                } footer: {
+                    Text(String(localized: "錄音送到這些伺服器轉成文字，依序嘗試，前一個失敗換下一個。"))
+                }
+
+                Section {
                     Picker(String(localized: "服務"), selection: $store.providerKind) {
                         Text("Groq").tag(SpeechProvider.Kind.groq)
                         Text("OpenAI").tag(SpeechProvider.Kind.openAI)
@@ -72,12 +82,10 @@ struct SettingsView: View {
                     SecureField("API key", text: $store.apiKey, prompt: Text(store.provider.keyPrompt))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    modelPicker(String(localized: "轉寫模型"), saved: $store.transcriptionModel, effective: store.effectiveTranscriptionModel,
-                                options: store.modelLists?.speech)
                     modelPicker(String(localized: "整理模型"), saved: $store.polishModel, effective: store.effectivePolishModel,
                                 options: store.modelLists?.chat)
                 } header: {
-                    Text(String(localized: "轉寫服務"))
+                    Text(String(localized: "整理服務"))
                 } footer: {
                     Text(providerFooter)
                 }
@@ -231,17 +239,22 @@ struct SettingsView: View {
         }
     }
 
+    /// 自動 or the picked one, and how many there are.
+    private var endpointSummary: String {
+        let usable = store.endpoints.filter(\.isUsable)
+        if let pinned = usable.first(where: { $0.id == store.pinnedEndpointID }) { return pinned.displayName }
+        if usable.isEmpty { return String(localized: "尚未設定") }
+        return usable.count == 1 ? usable[0].displayName : String(localized: "自動・\(usable.count) 個")
+    }
+
     private var providerFooter: String {
         guard store.providerReady else {
             if store.providerKind == .custom {
                 return String(localized: "填入相容 OpenAI API 的伺服器網址，結尾到 /v1，例如 whisper.cpp 或 LocalAI。")
             }
-            return String(localized: "沒有 key 時用 Apple Intelligence 整理，轉寫仍需 \(store.provider.name)。Key 只存在這支手機的鑰匙圈裡。")
+            return String(localized: "沒有 key 時用 Apple Intelligence 整理。Key 只存在這支手機的鑰匙圈裡。")
         }
         var lines: [String] = []
-        if store.effectiveTranscriptionModel != store.transcriptionModel {
-            lines.append(String(localized: "\(store.transcriptionModel) 已停用，轉寫改用 \(store.effectiveTranscriptionModel)。"))
-        }
         if store.effectivePolishModel != store.polishModel {
             lines.append(String(localized: "\(store.polishModel) 已停用，整理改用 \(store.effectivePolishModel)。"))
         }

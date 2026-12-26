@@ -17,13 +17,14 @@ import SwiftUI
 /// - completions: bold best completion in slot 1, others regular.
 /// - corrections: quoted original in slot 0, bold correction in slot 1.
 /// - predictions: all slots equal weight.
-/// - undoAvailable: slot 0 is the "undo chip" — accent-tinted with an
-///   undo arrow icon. It pulses briefly when a correction is applied (#224):
-///   autocorrect fires no haptic, so this pulse is the correction feedback.
+/// - undoAvailable: slot 0 is the "undo chip", a tinted "teh → the" (#224):
+///   autocorrect fires no haptic, so the chip is the correction feedback.
 ///   It says both "we corrected this" and "tap here to revert".
 struct SuggestionBarView: View {
     let suggestions: [String]
     let mode: SuggestionMode
+    /// The correction the undo chip takes back, for its "teh → the" label.
+    var undo: AutocorrectState?
     let onTap: (Int) -> Void
 
     var body: some View {
@@ -40,15 +41,18 @@ struct SuggestionBarView: View {
                             .padding(.vertical, 8)
                     }
 
+                    let isChip = mode == .undoAvailable && index == 0
                     Button {
                         onTap(index)
                     } label: {
                         slotLabel(suggestion, at: index)
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: isChip ? nil : .infinity)
                             .frame(height: 36)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    // The chip is as wide as "teh → the" needs; the other slots share the rest.
+                    .layoutPriority(isChip ? 1 : 0)
                 }
             }
             .transition(.opacity)
@@ -82,30 +86,36 @@ struct SuggestionBarView: View {
         }
     }
 
-    /// The undo chip: original word + undo arrow on an accent-tinted capsule.
+    /// The undo chip: what was typed, an arrow, and what it became.
     ///
-    /// WHY a tinted chip instead of plain text (#224):
-    /// Autocorrect no longer fires a haptic, so the bar is the only surface
-    /// that signals "a word was just corrected". The persistent accent tint
-    /// keeps the revert action discoverable for as long as undo is available.
-    /// Stick: no entry flash, the chip simply appears.
+    /// WHY both words (Stick): the chip used to show only the word a tap brings
+    /// back, so a correction left no trace of what it changed, and the user could
+    /// not tell a correction had happened at all. "teh → the" says that it
+    /// happened and what a tap undoes. Static: no pulse, no entry flash.
     private func undoChip(word: String) -> some View {
-        HStack(spacing: 5) {
-            Image(systemName: "arrow.uturn.backward")
-                .font(.system(size: 12, weight: .semibold))
+        HStack(spacing: 4) {
             Text(word)
-                .font(.system(size: 15, weight: .semibold))
-                .lineLimit(1)
+                .foregroundColor(Color(.secondaryLabel))
+            if let corrected = undo?.correctedWord, undo?.originalWord == word {
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(Color(.secondaryLabel))
+                Text(corrected)
+                    .foregroundColor(Color(.label))
+            }
         }
-        .foregroundColor(Color(.label))
-        .frame(maxWidth: .infinity)
+        .font(.system(size: 15, weight: .medium))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+        .padding(.horizontal, 10)
         .frame(height: 36)
         .background(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .fill(Color(.label).opacity(0.08))
-                .padding(.horizontal, 4)
                 .padding(.vertical, 3)
         )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "改回 \(word)"))
     }
 
     /// In correction mode, the original word (index 0) is shown in quotes
@@ -115,6 +125,8 @@ struct SuggestionBarView: View {
         switch mode {
         case .predictions:
             return .regular
+        case .swipeAlternatives:
+            return index == 0 ? .semibold : .regular
         case .undoAvailable:
             return index == 0 ? .semibold : .regular
         default:

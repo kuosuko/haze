@@ -27,12 +27,18 @@ enum Keychain {
             kSecAttrAccount as String: account,
         ]
         if let group { base[kSecAttrAccessGroup as String] = group }
-        SecItemDelete(base as CFDictionary)
-        guard !value.isEmpty else { return true }
-        var item = base
-        item[kSecValueData as String] = Data(value.utf8)
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        return SecItemAdd(item as CFDictionary, nil) == errSecSuccess
+        guard !value.isEmpty else {
+            SecItemDelete(base as CFDictionary)
+            return true
+        }
+        let content: [String: Any] = [
+            kSecValueData as String: Data(value.utf8),
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+        // Changed in place: the other process must never find it missing.
+        let status = SecItemUpdate(base as CFDictionary, content as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
+        return SecItemAdd(base.merging(content) { $1 } as CFDictionary, nil) == errSecSuccess
     }
 
     private static func read(_ account: String, group: String?) -> String? {

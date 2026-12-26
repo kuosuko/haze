@@ -48,6 +48,14 @@ targets:
         BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).dreaming.*"]
         NSBluetoothAlwaysUsageDescription: 用藍牙接收 Stick 錄到的聲音。
         NSMicrophoneUsageDescription: 讓 Stick 鍵盤用 iPhone 的麥克風聽寫。
+        # Plain http only to a server of your own: inside a Tailscale network
+        # (WireGuard already encrypts it) or on the local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
         # The keyboard opens the app here when the microphone isn't allowed yet.
         CFBundleURLTypes:
           - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
@@ -103,6 +111,15 @@ targets:
         StickAppGroup: group.$(BUNDLE_ID_PREFIX)
         StickKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).shared
         NSMicrophoneUsageDescription: 用 iPhone 的麥克風聽寫。
+        CADisableMinimumFrameDurationOnPhone: true
+        # Plain http only to a server of your own: inside a Tailscale network
+        # (WireGuard already encrypts it) or on the local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSExceptionDomains:
+            ts.net:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController

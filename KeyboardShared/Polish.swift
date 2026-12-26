@@ -16,6 +16,7 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
     static let asSpokenID = "as-spoken"
     static let cleanID = "clean"
     static let customID = "custom"
+    static let translationID = "translation"
 
     /// The user's own words for how to rewrite.
     static func custom(_ request: String) -> PolishStyle {
@@ -30,6 +31,17 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
         PolishStyle(id: "spoken", name: "", instructions: """
             The speaker wants this change to the text: \(request)
             Make exactly that change and keep everything else as it is.
+            """)
+    }
+
+    /// Into `language`. Tidied, or with everything that was said left in.
+    static func translation(to language: String, tidies: Bool) -> PolishStyle {
+        PolishStyle(id: translationID, name: "", instructions: """
+            Translate the dictated text into natural, fluent \(language). Fix recognition mistakes while translating. \
+            If it already is in \(language), keep it in \(language).
+            \(tidies
+                ? "Leave out filler words and false starts; when the speaker corrects themselves, keep only the correction."
+                : "Translate everything that was said, repetitions and asides included.")
             """)
     }
 
@@ -65,7 +77,7 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
     }
 
     /// A translation can be longer than what was said.
-    var allowsExpansion: Bool { ["english", Self.customID, "spoken"].contains(id) }
+    var allowsExpansion: Bool { ["english", Self.customID, "spoken", Self.translationID].contains(id) }
     /// Styles that may change the language: English, and the user's own requests.
     var mayTranslate: Bool { allowsExpansion }
 }
@@ -79,12 +91,20 @@ enum Polish {
     static func run(_ transcript: String, style: PolishStyle, spellings: [String],
                     traditionalChinese: Bool, about: String? = nil, provider: SpeechProvider, apiKey: String,
                     model: String) async -> (text: String, polished: Bool) {
-        guard style.rewritesText, transcript.count >= minimumLength else { return (transcript, false) }
-        let messages = messages(transcript: transcript, style: style, spellings: spellings,
-                                traditionalChinese: traditionalChinese, about: about)
         // The provider first; Apple Intelligence on the phone when there is no
         // key, or the provider fails or answers with something unusable.
-        for rewriter in rewriters(provider: provider, apiKey: apiKey, model: model) {
+        await run(transcript, style: style, spellings: spellings, traditionalChinese: traditionalChinese, about: about,
+                  through: rewriters(provider: provider, apiKey: apiKey, model: model))
+    }
+
+    /// The same, through `rewriters` in turn until one gives a usable answer.
+    static func run(_ transcript: String, style: PolishStyle, spellings: [String], traditionalChinese: Bool,
+                    about: String? = nil, through rewriters: [any TextRewriter]) async -> (text: String, polished: Bool) {
+        // 你好 is short, and still worth translating.
+        guard style.rewritesText, transcript.count >= minimumLength || style.id == PolishStyle.translationID else { return (transcript, false) }
+        let messages = messages(transcript: transcript, style: style, spellings: spellings,
+                                traditionalChinese: traditionalChinese, about: about)
+        for rewriter in rewriters {
             if let raw = try? await rewriter.rewrite(system: messages.system, user: messages.user),
                let text = PolishGuard.rewrite(raw, source: transcript, allowsExpansion: style.allowsExpansion,
                                               mayTranslate: style.mayTranslate) {

@@ -11,6 +11,11 @@ enum SharedSnippets {
         var text: String
         /// Added by Stick from the user's dictations rather than typed in.
         var learned: Bool? = nil
+        /// Email, phone, address, name; nil means guessed from the text.
+        var kind: Kind? = nil
+        /// The same card written in English (an address, a name), offered
+        /// beside it in the keyboard.
+        var english: String? = nil
     }
 
     struct State: Codable, Equatable {

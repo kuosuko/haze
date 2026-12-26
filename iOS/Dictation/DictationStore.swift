@@ -113,6 +113,23 @@ final class DictationStore {
     }
     var effectiveTranscriptionModel: String { ProviderModels.speech(transcriptionModel, in: modelLists, of: provider) }
     var effectivePolishModel: String { ProviderModels.chat(polishModel, in: modelLists, of: provider) }
+    /// Where speech goes, tried in this order. Shared with the keyboard.
+    var endpoints: [SpeechEndpoint] {
+        didSet {
+            let value = endpoints
+            SharedInbox.update { $0.endpoints = value }
+        }
+    }
+    /// One endpoint picked for now; nil tries them all in order. The keyboard
+    /// can change it too.
+    var pinnedEndpointID: UUID? {
+        didSet {
+            let value = pinnedEndpointID
+            SharedInbox.update { $0.pinnedEndpointID = value }
+        }
+    }
+    /// At least one endpoint can be tried.
+    var transcriptionReady: Bool { endpoints.contains(where: \.isUsable) }
     var autoInsert: Bool {
         didSet {
             let value = autoInsert
@@ -142,11 +159,15 @@ final class DictationStore {
         customStyle = UserDefaults.standard.string(forKey: "customStyle") ?? ""
         let shared = SharedInbox.read()
         autoInsert = shared.autoInsert
+        endpoints = shared.endpoints ?? []
+        pinnedEndpointID = shared.pinnedEndpointID
         if let data = UserDefaults.standard.data(forKey: Self.historyKey),
            let saved = try? JSONDecoder().decode([Dictation].self, from: data) {
             history = saved
         }
         loadProviderSettings()
+        if shared.endpoints == nil { seedEndpoints() }
+        importEndpoints()
         link.onRecording = { [weak self] recording in
             Task { await self?.handle(recording) }
         }
@@ -187,10 +208,98 @@ final class DictationStore {
     }
 
     /// Re-reads what the keyboard has reported; call when the app comes to the front.
+    /// Before there was a list, speech went to the provider; it becomes the
+    /// first endpoint, sharing its key.
+    private func seedEndpoints() {
+        let provider = provider
+        let configured = providerKind != .custom || URL(string: customBaseURL)?.host() != nil
+        let first = configured ? [SpeechEndpoint(
+            name: provider.name, baseURL: provider.baseURL.absoluteString,
+            model: effectiveTranscriptionModel, keychainAccount: provider.keychainAccount
+        )] : []
+        endpoints = first
+        // Called from init, where didSet may not run.
+        SharedInbox.update { $0.endpoints = first }
+    }
+
+    /// Endpoints set up from a Mac: `Documents/endpoints.json`, copied in with
+    /// `devicectl device copy to --domain-type appDataContainer`. They go to the
+    /// top of the list in the file's order, replacing any with the same name or
+    /// address. Keys are not in the file; the file is removed.
+    private func importEndpoints() {
+        struct Imported: Decodable {
+            let name: String
+            let baseURL: String
+            let model: String
+            /// Endpoints naming the same group share one key.
+            let keyGroup: String?
+        }
+        guard let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("endpoints.json"),
+              let data = try? Data(contentsOf: url) else { return }
+        try? FileManager.default.removeItem(at: url)
+        guard let imported = try? JSONDecoder().decode([Imported].self, from: data) else {
+            logger.error("endpoints.json did not decode")
+            return
+        }
+        let added = imported.map {
+            SpeechEndpoint(name: $0.name, baseURL: $0.baseURL, model: $0.model,
+                           keychainAccount: $0.keyGroup.map { "endpoint.\($0)" })
+        }
+        // Same name or address: the imported one replaces it.
+        let kept = endpoints.filter { old in !added.contains { $0.baseURL == old.baseURL || $0.name == old.name } }
+        endpoints = added + kept
+        // Called from init, where didSet may not run.
+        let all = endpoints
+        SharedInbox.update { $0.endpoints = all }
+    }
+
+    /// Removes an endpoint's own key once no other endpoint uses it. A
+    /// provider's key stays: polish uses it too.
+    func forgetKeyIfUnused(_ endpoint: SpeechEndpoint) {
+        let account = endpoint.keychainAccount
+        guard account.hasPrefix("endpoint."),
+              !endpoints.contains(where: { $0.id != endpoint.id && $0.keychainAccount == account }) else { return }
+        Keychain.write("", for: account)
+    }
+
+    /// Takes endpoints off the list, with their keys, or their sign-in.
+    func removeEndpoints(_ removed: [SpeechEndpoint]) {
+        removed.forEach(forgetKeyIfUnused)
+        let ids = Set(removed.map(\.id))
+        if let pinned = pinnedEndpointID, ids.contains(pinned) { pinnedEndpointID = nil }
+        endpoints = endpoints.filter { !ids.contains($0.id) }
+        if removed.contains(where: \.isChatGPT), !endpoints.contains(where: \.isChatGPT) {
+            Task { await ChatGPTLogin.shared.signOut() }
+        }
+    }
+
+    /// First in line: whoever signs in wants to use it. Drag it to move it.
+    func addChatGPTEndpoint() {
+        guard !endpoints.contains(where: \.isChatGPT) else { return }
+        endpoints = [.chatGPT()] + endpoints
+    }
+
+    /// An endpoint answered with a model other than the saved one (the saved
+    /// one was gone): keep the one that worked.
+    private func adopt(_ answered: SpeechEndpoint) {
+        guard let index = endpoints.firstIndex(where: { $0.id == answered.id }),
+              endpoints[index].model != answered.model else { return }
+        endpoints[index].model = answered.model
+    }
+
     func refreshSetup() {
-        keyboardReady = SharedInbox.read().keyboardSeenAt != nil
+        let shared = SharedInbox.read()
+        keyboardReady = shared.keyboardSeenAt != nil
+        // The keyboard may have picked another endpoint.
+        if shared.pinnedEndpointID != pinnedEndpointID { pinnedEndpointID = shared.pinnedEndpointID }
+        if let saved = shared.endpoints, saved != endpoints { endpoints = saved }
         microphoneAllowed = AVAudioApplication.shared.recordPermission == .granted
         shareSetup()
+        // Renewed here, days ahead, so the keyboard rarely has to.
+        if endpoints.contains(where: \.isChatGPT) {
+            Task { _ = try? await ChatGPTLogin.shared.tokens(ahead: ChatGPTLogin.early) }
+        }
         // Without Private Cloud Compute, Dreaming uses the user's own service,
         // except Groq: its free tier runs out on a round.
         dreaming.chatService = providerKind != .groq && providerReady && !effectivePolishModel.isEmpty
@@ -217,27 +326,12 @@ final class DictationStore {
         }
     }
 
-    /// One retry when the provider says the model is gone: fetch the list again and
-    /// use whatever it offers now.
-    private func transcribe(_ audio: Data, filename: String, with transcriber: Transcriber,
-                            trace: NetworkTrace) async throws -> String {
-        var transcriber = transcriber
-        do {
-            return try await transcriber.transcribe(audio: audio, filename: filename, trace: trace)
-        } catch Transcriber.Failure.http(let name, let status, let message) where ProviderModels.isMissingModel(status: status, message: message) {
-            await refreshModels()
-            guard effectiveTranscriptionModel != transcriber.model else { throw Transcriber.Failure.http(name, status, message) }
-            transcriber.model = effectiveTranscriptionModel
-            return try await transcriber.transcribe(audio: audio, filename: filename, trace: trace)
-        }
-    }
-
     /// At most once a minute; an open connection is reused for a while anyway.
     private func warmUpConnection() {
         guard Date.now.timeIntervalSince(lastWarmUp) > 60 else { return }
         lastWarmUp = .now
-        let key = apiKey, provider = provider
-        Task { await Transcriber.warmUp(provider, apiKey: key) }
+        let route = SharedInbox.read().speechRoute
+        Task { await SpeechRoute.warmUp(route) }
     }
 
     /// What the keyboard needs to rewrite text on its own (its 改寫 panel).
@@ -257,6 +351,32 @@ final class DictationStore {
 
     private var spellings: [String] {
         vocabulary.components(separatedBy: CharacterSet(charactersIn: ",，、\n"))
+    }
+
+    /// The English way to write an address for a 我的資訊 card: the user's
+    /// polish service, else Apple Intelligence. nil when neither answers.
+    func englishAddress(_ address: String) async -> String? {
+        var rewriters: [any TextRewriter] = []
+        if providerReady, !effectivePolishModel.isEmpty {
+            rewriters.append(ChatRewriter(provider: provider, apiKey: apiKey, model: effectivePolishModel, timeout: 20))
+        }
+        if let onDevice = OnDeviceRewriter.ifAvailable() { rewriters.append(onDevice) }
+        let system = """
+        Write the address the user gives in English, the way it is written on international mail: \
+        from the floor and number up to the city, then the postal code and the country. \
+        For a Taiwan address use the official romanization (e.g. "5F., No. 122, Sec. 1, Chongqing S. Rd., \
+        Zhongzheng Dist., Taipei City 100, Taiwan (R.O.C.)"). Keep numbers as they are; invent nothing. \
+        Reply with the address on one line only.
+        """
+        for rewriter in rewriters {
+            guard let raw = try? await rewriter.rewrite(system: system, user: address),
+                  let answer = PolishGuard.stripReasoning(raw) else { continue }
+            let line = PolishGuard.stripFences(answer)
+                .components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }.joined(separator: ", ")
+            if !line.isEmpty, !PolishGuard.hasChinese(line) { return line }
+        }
+        return nil
     }
 
     func clearHistory() {
@@ -284,9 +404,6 @@ final class DictationStore {
         link.reply(.transcribing, session: recording.session)
         SharedInbox.update { $0.phase = .transcribing }
 
-        var transcriber = Transcriber(provider: provider, apiKey: apiKey, language: language == "auto" ? nil : language,
-                                      model: effectiveTranscriptionModel)
-        transcriber.traditionalChinese = language != "en"
         let id = UUID()
         let trace = NetworkTrace()
 
@@ -302,7 +419,12 @@ final class DictationStore {
             let upload = (try? AAC.encode(speech.samples, sampleRate: StickProtocol.sampleRate))
                 .map { ($0, "stick.m4a") } ?? (wav, "stick.wav")
             trace.note("\(upload.1) \(upload.0.count / 1024) KB")
-            let transcript = try await transcribe(upload.0, filename: upload.1, with: transcriber, trace: trace)
+            let answer = try await SpeechRoute.transcribe(
+                upload.0, filename: upload.1, through: SharedInbox.read().speechRoute,
+                language: language == "auto" ? nil : language, traditionalChinese: language != "en", trace: trace
+            )
+            adopt(answer.endpoint)
+            let transcript = answer.text
             timing.transcribe = Date.now.timeIntervalSince(transcribeStart)
             timing.network = trace.summary
             let polishStart = Date.now
@@ -320,7 +442,7 @@ final class DictationStore {
             timing.polish = Date.now.timeIntervalSince(polishStart)
             // The model may still slip into simplified characters.
             let text = language == "en" ? polish.text
-                : polish.text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? polish.text
+                : polish.text.inTraditionalChinese
             SharedInbox.update {
                 $0.phase = .idle
                 $0.message = nil

@@ -1,6 +1,8 @@
 // From Dictus's EmojiCategoryBar.swift, reworked for Stick: outline SF
 // Symbols like the system picker instead of emoji, no scroll view (all tabs
 // fit, and a scroll view delayed taps), and search lives in the field above.
+// ABC and delete sit on pills, as on the system picker; a drag across the
+// tabs scrubs through the categories.
 import SwiftUI
 import AudioToolbox
 
@@ -18,30 +20,38 @@ struct EmojiCategoryBar: View {
                 Text("ABC")
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.primary)
-                    .frame(minWidth: 40, minHeight: 36)
+                    .frame(width: 52, height: 32)
+                    .background(Capsule().fill(Color.primary.opacity(0.1)))
+                    .frame(minHeight: 36)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            HStack(spacing: 0) {
-                ForEach(sections) { section in
-                    let isSelected = selectedCategoryID == section.id
-                    Button {
-                        onSelectCategory(section.id)
-                    } label: {
+            // One strip of tabs: a tap or a drag across them picks the
+            // category under the finger, as on the system picker.
+            GeometryReader { geometry in
+                HStack(spacing: 0) {
+                    ForEach(sections) { section in
+                        let isSelected = selectedCategoryID == section.id
                         Image(systemName: section.icon)
                             .font(.system(size: 15, weight: .regular))
                             .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                             .frame(width: 28, height: 28)
                             .background(Circle().fill(isSelected ? Color.primary.opacity(0.1) : .clear))
                             .frame(maxWidth: .infinity, minHeight: 36)
-                            .contentShape(Rectangle())
+                            .accessibilityElement()
+                            .accessibilityLabel(section.name)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction { onSelectCategory(section.id) }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(section.name)
                 }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                    pick(at: value.location.x, width: geometry.size.width)
+                })
             }
             .frame(maxWidth: .infinity)
+            .frame(height: 36)
 
             Button {
                 HapticFeedback.keyTapped()
@@ -51,7 +61,9 @@ struct EmojiCategoryBar: View {
                 Image(systemName: "delete.backward")
                     .font(.system(size: 16, weight: .regular))
                     .foregroundStyle(.primary)
-                    .frame(minWidth: 40, minHeight: 36)
+                    .frame(width: 52, height: 32)
+                    .background(Capsule().fill(Color.primary.opacity(0.1)))
+                    .frame(minHeight: 36)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -59,5 +71,15 @@ struct EmojiCategoryBar: View {
         }
         .padding(.horizontal, 4)
         .frame(height: 36)
+    }
+
+    /// Selects the tab under `x`, once per tab the finger enters.
+    private func pick(at x: CGFloat, width: CGFloat) {
+        guard !sections.isEmpty, width > 0 else { return }
+        let index = min(max(Int(x / width * CGFloat(sections.count)), 0), sections.count - 1)
+        let id = sections[index].id
+        guard id != selectedCategoryID else { return }
+        HapticFeedback.keyTapped()
+        onSelectCategory(id)
     }
 }

@@ -51,7 +51,7 @@ struct HomeView: View {
         demo?.setup ?? SetupState(
             stickPaired: link.hasPairedStick,
             keyboardReady: store.keyboardReady,
-            hasKey: store.providerReady,
+            hasKey: store.transcriptionReady,
             microphoneAllowed: store.microphoneAllowed
         )
     }
@@ -89,7 +89,7 @@ struct HomeView: View {
         .sheet(item: $sheet) { item in
             switch item {
             case .settings: SettingsView(store: store, link: link, demo: demo != nil)
-            case .cards: SheetStack { CardsEditor() }
+            case .cards: SheetStack { CardsEditor(englishAddress: store.englishAddress) }
             case .kaomoji: SheetStack { KaomojiEditor() }
             case .find: FindStickView(link: link, demo: demo != nil)
             }

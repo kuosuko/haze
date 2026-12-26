@@ -11,6 +11,7 @@ final class KeyboardViewController: UIInputViewController {
 
     private let dictation = KeyboardDictation()
     private let suggestionState = SuggestionState.shared
+    private let myInfo = MyInfo()
     private var bridge: DictusKeyboardBridge?
     private var keyboard: GiellaKeyboardView?
     private var barView: UIView?
@@ -36,6 +37,8 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         dictation.controller = self
         dictation.openApp = { [weak self] in self?.openStickApp() }
+        myInfo.controller = self
+        myInfo.onWatchTick = { [weak self] in self?.bridge?.refreshHostPolicy() }
 
         let inputView = KeyboardInputView(frame: .zero, inputViewStyle: .keyboard)
         inputView.backgroundColor = .clear
@@ -50,7 +53,7 @@ final class KeyboardViewController: UIInputViewController {
         suggestionTaps = taps
 
         let bar = UIHostingController(rootView: DictationBar(
-            model: dictation, suggestions: suggestionState,
+            model: dictation, suggestions: suggestionState, myInfo: myInfo,
             onSuggestionTap: { [weak taps] index in taps?.handleSuggestionTap(index: index) }
         ))
         bar.safeAreaRegions = []
@@ -110,6 +113,8 @@ final class KeyboardViewController: UIInputViewController {
             SharedInbox.update { $0.keyboardSeenAt = .now }
         }
         if builtNeedsGlobe != needsInputModeSwitchKey { installKeyboard() }
+        dictation.checkDraft()
+        dictation.refreshEndpoints()
         keyboard?.updateTheme(theme: Theme.current(for: traitCollection))
         bridge?.showLettersOnAppearance()
         bridge?.updateCapitalization()
@@ -118,6 +123,9 @@ final class KeyboardViewController: UIInputViewController {
         suggestionState.refreshSupplementaryLexicon(from: self)
         suggestionState.pruneUserDictionaryIfPossible(trigger: "keyboard-appeared")
         suggestionState.setLanguage("en")
+        myInfo.reload()
+        myInfo.reset()
+        myInfo.hostChanged()
         updateHeight()
     }
 
@@ -128,11 +136,13 @@ final class KeyboardViewController: UIInputViewController {
         view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
         // Loaded now so the first tap on the microphone starts at once.
         dictation.mic.preload(in: view)
+        myInfo.startWatching()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         dictation.stop()
+        myInfo.stopWatching()
         closeEmoji()
     }
 
@@ -242,15 +252,23 @@ final class KeyboardViewController: UIInputViewController {
 
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
-        bridge?.suggestionState?.pendingUndo = nil
+        // Stick: some hosts report the keyboard's own edits here, and clearing the
+        // undo outright took it away the moment a correction was made. It goes only
+        // when the corrected word has left the text.
+        bridge?.dropStaleUndo()
         bridge?.hostTextChanged()
         bridge?.updateCapitalization()
         bridge?.refreshHostPolicy()
+        myInfo.hostChanged()
+        dictation.hostTextChanged()
     }
 
     override func selectionDidChange(_ textInput: UITextInput?) {
         super.selectionDidChange(textInput)
         bridge?.refreshHostPolicy()
+        bridge?.caretMoved()
+        myInfo.hostChanged()
+        dictation.hostTextChanged()
     }
 
     // MARK: Opening the app

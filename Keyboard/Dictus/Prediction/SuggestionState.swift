@@ -16,6 +16,7 @@ enum SuggestionMode {
     case corrections
     case predictions      // After space: showing n-gram predicted next words
     case undoAvailable    // After autocorrect: showing undo option for previous correction
+    case swipeAlternatives // After a swipe (Stick): the other words the path could be
 }
 
 /// Tracks the last autocorrection so the user can undo it.
@@ -24,10 +25,14 @@ enum SuggestionMode {
 /// Autocorrect can be wrong. iOS convention is that tapping the suggestion bar
 /// after an autocorrection undoes it. We store the original + corrected word
 /// and whether a space was auto-inserted, so undo can restore exact state.
-struct AutocorrectState {
+struct AutocorrectState: Equatable {
     let originalWord: String
     let correctedWord: String
     let insertedSpace: Bool
+    /// Stick: offered because the caret came back to the end of a recent
+    /// correction, not because one was just made. It lasts only while the caret
+    /// stays there, and a backspace erases a letter instead of taking it back.
+    var atCaret = false
 }
 
 /// Observable suggestion state for SwiftUI binding.
@@ -57,6 +62,9 @@ class SuggestionState: ObservableObject {
     /// Tracks an autocorrection that can be undone by tapping the suggestion bar.
     /// Set when autocorrect fires on space, cleared on next space or undo tap.
     @Published var pendingUndo: AutocorrectState?
+
+    /// The word swipe typing just typed, while the bar offers its alternatives.
+    @Published var swiped: String?
 
     /// Where in the current document the user refused an autocorrection (#872).
     /// The bar reads it too, so it never previews a correction space will not make.
@@ -227,6 +235,7 @@ class SuggestionState: ObservableObject {
 
         // Read on the main thread, like the context: the memory is not thread-safe.
         let previewsCorrection = rejectionMemory.previewsCorrection(context: context)
+        let correctionAtCaret = rejectionMemory.correctionAtCaret(context: context)
 
         let work = DispatchWorkItem { [weak self] in
             guard let self = self else { return }
@@ -283,6 +292,15 @@ class SuggestionState: ObservableObject {
                 guard !(self.currentSuggestionWork?.isCancelled ?? true) else { return }
 
                 self.currentWord = partial
+
+                // Stick: the caret is back at the end of a recent correction, so the
+                // bar offers to take it back; it stops offering once the caret leaves.
+                if self.pendingUndo == nil || self.pendingUndo?.atCaret == true {
+                    self.pendingUndo = correctionAtCaret.map {
+                        AutocorrectState(originalWord: $0.original, correctedWord: $0.corrected,
+                                         insertedSpace: false, atCaret: true)
+                    }
+                }
 
                 // Undo available: show original word as first slot, fill remaining with completions
                 if let undo = self.pendingUndo {
@@ -363,6 +381,20 @@ class SuggestionState: ObservableObject {
         suggestions = []
         mode = .idle
         currentWord = ""
+        swiped = nil
+    }
+
+    /// After a swipe: the bar shows the word that was typed first, in bold, and
+    /// the other readings of the path after it, until the next keystroke; a tap
+    /// on another reading swaps the typed word for it. The typed word leads
+    /// because a bar that starts with another word reads as "you swiped wrong".
+    func showSwipeAlternatives(typed: String, alternatives: [String]) {
+        currentSuggestionWork?.cancel()
+        currentWord = ""
+        swiped = typed
+        let others = alternatives.filter { $0 != typed }
+        suggestions = others.isEmpty ? [] : [typed] + others.prefix(2)
+        mode = others.isEmpty ? .idle : .swipeAlternatives
     }
 
     /// Updates the prediction engine's language.
