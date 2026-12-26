@@ -29,6 +29,7 @@
 | **iPhone App** | 配對、轉寫、整理、紀錄、Stick 設定。每天在 iPhone Duo（iOS 27）上使用 |
 | **Stick 鍵盤** | 把結果打進任何輸入框。改寫上一句：選一種風格，或按住 Stick 說要怎麼改（「短一點」「改成問句」），可復原。再插入上一句、常用資訊與顏文字 |
 | **Dreaming** | 每累積 10 段聽寫，由模型讀過，整理出一段對你的描述和一份給整理用的詞彙表，可在設定裡修改。有權限時用 Apple 的 Private Cloud Compute（iOS 27）；沒有時改用你的 OpenAI 或自架伺服器。不支援 Groq：免費額度不夠讀完一輪 |
+| **Haze** | 另一個 App，不需要 Stick：一顆按鈕的鍵盤，用自己的 ChatGPT 帳號登入。非官方專案，見 [Pill/README.zh-TW.md](Pill/README.zh-TW.md) |
 | **轉寫服務** | 日常使用 Groq。OpenAI 與相容 OpenAI API 的伺服器已支援，尚未實測 |
 
 ## 快速開始
@@ -118,6 +119,7 @@ cd Firmware && tools/pio run -t upload
 | `Firmware/` | StickS3 韌體（PlatformIO、pioarduino：ESP-IDF 5 上的 Arduino 3） |
 | `iOS/` | Stick App |
 | `Keyboard/` | Stick 鍵盤擴充 |
+| `Pill/` | Haze：App、鍵盤與動態島引導 |
 | `KeyboardShared/`、`Shared/` | App、鍵盤與通訊協定共用的程式碼 |
 | `macOS/` | StickSim：在 Mac 上透過藍牙模擬 Stick |
 | `Design/StickRender/` | 產生 App 裡的 Stick 圖片 |

@@ -1,0 +1,88 @@
+{
+  "sourceLanguage" : "zh-Hant",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下「Haze」鍵盤的按鈕時收音，把你說的話轉成文字。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listens when you tap the button on the Haze keyboard, to turn what you say into text."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按下“Haze”键盘的按钮时收音，把你说的话转成文字。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hazeキーボードのボタンをタップしたときに音声を聞き取り、文字にします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haze 키보드의 버튼을 누를 때 소리를 듣고 말을 글자로 바꿉니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nghe khi bạn chạm nút trên bàn phím Haze để chuyển lời nói thành chữ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mendengarkan saat tombol papan ketik Haze diketuk, untuk mengubah ucapanmu menjadi teks."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ฟังเมื่อคุณแตะปุ่มบนแป้นพิมพ์ Haze เพื่อแปลงคำพูดเป็นข้อความ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escucha cuando tocas el botón del teclado Haze para convertir lo que dices en texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écoute quand vous touchez le bouton du clavier Haze, pour transformer vos paroles en texte."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hört zu, wenn du auf der Haze-Tastatur den Knopf antippst, um Gesprochenes in Text zu verwandeln."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascolta quando tocchi il pulsante della tastiera Haze, per trasformare ciò che dici in testo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escuta quando você toca no botão do teclado Haze, para transformar sua fala em texto."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

@@ -128,3 +128,100 @@ targets:
             PrefersRightToLeft: false
             PrimaryLanguage: en-US
             RequestsOpenAccess: true
+  # Haze: the family's version. Sign in to ChatGPT, one pill for a keyboard.
+  Pill:
+    type: application
+    platform: iOS
+    sources:
+      - Pill/App
+      - Pill/Guide/SettingsGuide.swift
+      - Pill/Shared
+      - &pillWords Pill/Words
+      - path: KeyboardShared
+        excludes: [CardChoices.swift, SharedSnippets.swift, ParrotMark.swift]
+      - iOS/Dictation/CodexDeviceLogin.swift
+      - Keyboard/DictationTools.swift
+    dependencies:
+      - target: PillKeyboard
+      - target: PillGuide
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).pill
+        PRODUCT_NAME: Pill
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+    entitlements:
+      path: Pill/App/Pill.entitlements
+      properties: &pillEntitlements
+        com.apple.security.application-groups: [group.$(BUNDLE_ID_PREFIX).pill]
+        # Its own sign-in: Stick's is renewed separately, and a renewal is good for one use.
+        keychain-access-groups: ["$(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared"]
+    info:
+      path: Pill/App/Info.plist
+      properties:
+        CFBundleDisplayName: Haze
+        StickAppGroup: group.$(BUNDLE_ID_PREFIX).pill
+        StickKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared
+        UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        NSMicrophoneUsageDescription: 按下「Haze」鍵盤的按鈕時收音，把你說的話轉成文字。
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+  # The way through Settings, in the Dynamic Island.
+  PillGuide:
+    type: app-extension
+    platform: iOS
+    sources: [Pill/Guide, *pillWords]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).pill.guide
+        APPLICATION_EXTENSION_API_ONLY: YES
+        PRODUCT_NAME: PillGuide
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Pill/Guide/Info.plist
+      properties:
+        CFBundleDisplayName: Haze
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  PillKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Pill/Keyboard
+      - Pill/Shared
+      - *pillWords
+      - path: KeyboardShared
+        excludes: [CardChoices.swift, SharedSnippets.swift, ParrotMark.swift]
+      - Keyboard/MicCapture.swift
+      - Keyboard/RecordingDraft.swift
+      - Keyboard/DictationTools.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID_PREFIX).pill.keyboard
+        # MicCapture is written for Swift 5 concurrency checking.
+        SWIFT_VERSION: "5.0"
+        APPLICATION_EXTENSION_API_ONLY: YES
+        PRODUCT_NAME: PillKeyboard
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+    entitlements:
+      path: Pill/Keyboard/PillKeyboard.entitlements
+      properties: *pillEntitlements
+    info:
+      path: Pill/Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Haze
+        StickAppGroup: group.$(BUNDLE_ID_PREFIX).pill
+        StickKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared
+        NSMicrophoneUsageDescription: 按下按鈕時收音，把你說的話轉成文字。
+        CADisableMinimumFrameDurationOnPhone: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).PillKeyboardViewController
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: zh-Hant
+            RequestsOpenAccess: true

@@ -29,6 +29,7 @@
 | **iPhone app** | Pairing, transcription, polish, history, Stick settings. Used daily on an iPhone Duo (iOS 27) |
 | **Stick keyboard** | Types results into any text field. Rewrites the last sentence in a style, or the way you say into the Stick ("shorter", "make it a question"), with undo. The last result again, saved snippets, kaomoji |
 | **Dreaming** | Every 10 dictations, a model reads them and keeps a short profile of you and a spelling list for polish, editable in settings. Apple's Private Cloud Compute when the app has it (iOS 27); otherwise your OpenAI or own server. Not Groq: its free tier runs out on a round |
+| **Haze** | A second app, without the Stick: one button on a keyboard, on your own ChatGPT login. Unofficial; see [Pill/README.md](Pill/README.md) |
 | **Transcription** | Groq in daily use. OpenAI and OpenAI-compatible servers are supported but not yet tried |
 
 ## Quick start
@@ -118,6 +119,7 @@ The screen fonts are Noto Sans TC, rendered by `Firmware/tools/make_fonts.py`. R
 | `Firmware/` | StickS3 firmware (PlatformIO, pioarduino: Arduino 3 on ESP-IDF 5) |
 | `iOS/` | The Stick app |
 | `Keyboard/` | The Stick keyboard extension |
+| `Pill/` | Haze: the app, its keyboard and its Dynamic Island guide |
 | `KeyboardShared/`, `Shared/` | Code shared by the app, the keyboard and the protocol |
 | `macOS/` | StickSim, a Mac app that stands in for the Stick over Bluetooth |
 | `Design/StickRender/` | Renders the Stick pictures used in the app |
