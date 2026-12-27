@@ -40,7 +40,7 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 
 ## What it does
 
-| | |
+| Feature | What you get |
 |---|---|
 | **Types what you say** | In the language you speak. A draft from Apple's on-device transcriber appears while you talk; ChatGPT's version is what gets typed |
 | **Works without an account** | Not signed in, Apple's transcriber writes the text and nothing leaves the phone. Tidying and translating then need an iPhone with Apple Intelligence |
@@ -58,9 +58,7 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 
 https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
 
-84 seconds, in Traditional Chinese, from the first tap on the icon to the first sentence, without a ChatGPT account.
-
-<sub>Recorded in Apple's iPhone Duo simulator. The simulator has no speech recognition, so a Mac running Apple's transcriber did the listening. The voice and the tabletop are AI-generated and were added afterwards, and waiting time is cut.</sub>
+This demo is without a ChatGPT account.
 
 ## Quick start
 
@@ -106,7 +104,7 @@ flowchart LR
 
 **Do I need ChatGPT?** No. Without it, Apple's on-device dictation does the work, in the one language your phone is set to. ChatGPT hears better, above all when languages mix.
 
-**Do I need ChatGPT Plus?** Haze has been used with one account so far. A free account may work, but has not been tried.
+**Do I need ChatGPT Plus?** No. A free account works, and it is what I use myself. Just mind the allowance for rewriting, which covers tidying, translating and styles: on a free account it comes back only once every 30 days.
 
 **Why does it need Full Access?** Without it, iOS gives a keyboard no network, no microphone and no keychain, which is everything dictation needs. The keyboard only sends what you record.
 
