@@ -5,7 +5,7 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 
-# Offline renders and bundles made by Design/StickRender
+# Bundles made while drawing the Stick pictures
 *.bundle
 
 .DS_Store

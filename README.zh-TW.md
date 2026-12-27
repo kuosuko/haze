@@ -122,7 +122,6 @@ cd Firmware && tools/pio run -t upload
 | `Pill/` | Haze：App、鍵盤與動態島引導 |
 | `KeyboardShared/`、`Shared/` | App、鍵盤與通訊協定共用的程式碼 |
 | `macOS/` | StickSim：在 Mac 上透過藍牙模擬 Stick |
-| `Design/StickRender/` | 產生 App 裡的 Stick 圖片 |
 | `Tools/` | 打包 IPA 的腳本 |
 
 ## 致謝

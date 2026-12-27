@@ -10,7 +10,7 @@ enum StickScreen: Equatable {
     case problem
 }
 
-/// The M5StickS3 rendered from M5Stack's official 3D model (Design/StickRender),
+/// The M5StickS3 rendered from M5Stack's official 3D model,
 /// with this app's own screen content laid over its glass.
 struct StickIllustration: View {
     var screen: StickScreen

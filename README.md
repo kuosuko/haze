@@ -122,7 +122,6 @@ The screen fonts are Noto Sans TC, rendered by `Firmware/tools/make_fonts.py`. R
 | `Pill/` | Haze: the app, its keyboard and its Dynamic Island guide |
 | `KeyboardShared/`, `Shared/` | Code shared by the app, the keyboard and the protocol |
 | `macOS/` | StickSim, a Mac app that stands in for the Stick over Bluetooth |
-| `Design/StickRender/` | Renders the Stick pictures used in the app |
 | `Tools/` | IPA packing |
 
 ## Acknowledgements
