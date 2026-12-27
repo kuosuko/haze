@@ -52,7 +52,7 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 | **Writes Traditional Chinese** | Always, with no switch to find, unless the phone itself is set to Simplified |
 | **Shows what's left** | How much of your ChatGPT plan remains, and when it resets. It is shared with your use of Codex |
 
-<img src="../docs/images/haze-states-en.png" width="840" alt="Three states of the keyboard: translating into Vietnamese, going back to the original words, and dark mode">
+<img src="../docs/images/haze-states-en.png" width="840" alt="Three states of the keyboard: rewriting a sentence in the Chosen One style, a style and a language chosen together, and dark mode">
 
 ## Watch it being set up
 
@@ -64,14 +64,14 @@ This demo is without a ChatGPT account.
 
 There is no App Store version. [Build it](#build-it) with Xcode, open Haze, and it walks you through the rest:
 
-<img src="../docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, signing in with a code, adding the keyboard, and a first try">
+<img src="../docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, adding the keyboard, signing in to ChatGPT, and a first try">
 
 1. **Microphone.** Allow it, say something, and the clouds rise with your voice.
-2. **ChatGPT.** Sign in on OpenAI's own page, which brings you back by itself. Or skip this and use Apple Dictation.
-3. **Keyboard.** Turn on Haze and **Allow Full Access** in Settings. A guide in the Dynamic Island shows the way.
+2. **Keyboard.** Turn on Haze and **Allow Full Access** in Settings. A guide in the Dynamic Island shows the way.
+3. **ChatGPT.** Sign in on OpenAI's own page, which brings you back by itself. Or skip this and use Apple Dictation.
 4. **Your turn.** Hold 🌐, choose Haze, tap the cloud and talk.
 
-If the page gets you nowhere, close it and Haze offers a code to enter instead. That way needs device code login turned on in ChatGPT's security settings.
+If OpenAI's page gets you nowhere, close it and Haze offers a code to enter instead. That way needs device code login turned on in ChatGPT's security settings.
 
 ## How it works
 
@@ -145,7 +145,7 @@ Choose the **Pill** scheme (Haze's working name) and run it on your iPhone.
 | `Pill/Guide/` | The way through Settings, in the Dynamic Island |
 | `Pill/Shared/` | The clouds, the live draft and the usage text |
 | `Pill/Words/` | The interface text, in 13 languages |
-| `Pill/Icon/` | A Python script that draws the icon and the cloud, dot by dot |
+| `Pill/Icon/` | The icon |
 | `KeyboardShared/`, `iOS/Dictation/` | Sign-in, transcription and tidying |
 | `Keyboard/` | The microphone, and the Stick keyboard |
 

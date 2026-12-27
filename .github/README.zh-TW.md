@@ -52,7 +52,7 @@
 | **一律繁體** | 中文自動輸出繁體，沒有開關。手機本身設為簡體中文時除外 |
 | **剩餘額度** | 顯示 ChatGPT 方案還剩多少、何時恢復。與 Codex 的用量共用 |
 
-<img src="../docs/images/haze-states.png" width="840" alt="鍵盤的三種狀態：翻成越南文、改回原文、深色模式">
+<img src="../docs/images/haze-states.png" width="840" alt="鍵盤的三種狀態：改成中二病的語氣、同時選了語氣和語言、深色模式">
 
 ## 開箱影片
 
@@ -64,11 +64,11 @@ https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
 
 App Store 沒有上架。先用 Xcode [自行編譯](#自行編譯)，打開 Haze，接著照畫面完成設定：
 
-<img src="../docs/images/haze-setup.png" width="840" alt="四個設定頁面：麥克風、用代碼登入、加入鍵盤、試說一句">
+<img src="../docs/images/haze-setup.png" width="840" alt="四個設定頁面：麥克風、加入鍵盤、登入 ChatGPT、試說一句">
 
 1. **麥克風**：允許後說句話，雲會隨聲音升高。
-2. **ChatGPT**：在 OpenAI 的網頁登入，完成後自動回到 Haze。也可以略過，改用 Apple 聽寫。
-3. **鍵盤**：在「設定」打開 Haze 和「允許完整取用」，動態島會顯示步驟。
+2. **鍵盤**：在「設定」打開 Haze 和「允許完整取用」，動態島會顯示步驟。
+3. **ChatGPT**：在 OpenAI 的網頁登入，完成後自動回到 Haze。也可以略過，改用 Apple 聽寫。
 4. **換你說**：按住 🌐 選 Haze，按一下雲，開始說話。
 
 網頁登入不了時，關掉它，Haze 會改給你一組代碼。用代碼登入，要先到 ChatGPT 的安全性設定開啟裝置代碼登入。
@@ -145,7 +145,7 @@ open StickDictation.xcodeproj
 | `Pill/Guide/` | 動態島上的設定步驟 |
 | `Pill/Shared/` | 雲、即時草稿、額度文字 |
 | `Pill/Words/` | 13 種語言的介面文字 |
-| `Pill/Icon/` | 以 Python 逐點畫出圖示與雲的程式 |
+| `Pill/Icon/` | 圖示 |
 | `KeyboardShared/`、`iOS/Dictation/` | 登入、轉文字、整理 |
 | `Keyboard/` | 麥克風，以及 Stick 鍵盤 |
 
