@@ -305,6 +305,234 @@
         }
       }
     },
+    "Apple 聽寫" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Dictation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 听写"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleの音声入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 받아쓰기"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc chính tả Apple"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte Apple"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การป้อนตามคำบอกของ Apple"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictée Apple"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-Diktat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettatura Apple"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditado da Apple"
+          }
+        }
+      }
+    },
+    "Apple 聽寫不支援這支手機的語言，請登入 ChatGPT" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Dictation doesn’t support this phone’s language. Sign in to ChatGPT."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 听写不支持这部手机的语言，请登录 ChatGPT"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleの音声入力はこのiPhoneの言語に対応していません。ChatGPTにログインしてください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 받아쓰기가 이 휴대폰의 언어를 지원하지 않아요. ChatGPT에 로그인하세요"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đọc chính tả Apple không hỗ trợ ngôn ngữ của máy này. Hãy đăng nhập ChatGPT"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte Apple tidak mendukung bahasa ponsel ini. Masuk ke ChatGPT"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การป้อนตามคำบอกของ Apple ไม่รองรับภาษาของเครื่องนี้ โปรดลงชื่อเข้า ChatGPT"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado de Apple no admite el idioma de este iPhone. Inicia sesión en ChatGPT"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Dictée Apple ne prend pas en charge la langue de cet iPhone. Connectez-vous à ChatGPT"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-Diktat unterstützt die Sprache dieses iPhones nicht. Bitte bei ChatGPT anmelden"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dettatura Apple non supporta la lingua di questo iPhone. Accedi a ChatGPT"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Ditado da Apple não oferece o idioma deste iPhone. Entre no ChatGPT"
+          }
+        }
+      }
+    },
+    "Apple 聽寫的語言還沒下載好，請連上網路再試" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Dictation’s language isn’t downloaded yet. Connect to the internet and try again."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 听写的语言还没下载好，请连上网络再试"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleの音声入力の言語がまだダウンロードされていません。ネットに接続してもう一度お試しください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 받아쓰기 언어가 아직 다운로드되지 않았어요. 인터넷에 연결한 뒤 다시 시도하세요"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngôn ngữ cho Đọc chính tả Apple chưa tải xong. Hãy kết nối mạng rồi thử lại"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahasa Dikte Apple belum diunduh. Sambungkan ke internet lalu coba lagi"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ยังดาวน์โหลดภาษาของการป้อนตามคำบอกไม่เสร็จ โปรดเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falta descargar el idioma de Dictado de Apple. Conéctate a internet e inténtalo de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La langue de la Dictée Apple n’est pas encore téléchargée. Connectez-vous à Internet et réessayez"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sprache für Apple-Diktat ist noch nicht geladen. Mit dem Internet verbinden und erneut versuchen"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La lingua di Dettatura Apple non è ancora scaricata. Connettiti a internet e riprova"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O idioma do Ditado da Apple ainda não foi baixado. Conecte-se à internet e tente de novo"
+          }
+        }
+      }
+    },
     "ChatGPT 登入伺服器回應 %lld" : {
       "localizations" : {
         "en" : {
@@ -2287,6 +2515,82 @@
         }
       }
     },
+    "先不登入，用 Apple 聽寫" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip and use Apple Dictation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先不登录，用 Apple 听写"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログインせずAppleの音声入力を使う"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "로그인 없이 Apple 받아쓰기 사용"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bỏ qua, dùng Đọc chính tả Apple"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lewati, pakai Dikte Apple"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ข้ามไปใช้การป้อนตามคำบอกของ Apple"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir y usar Dictado de Apple"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer et utiliser la Dictée Apple"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Anmeldung: Apple-Diktat"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta e usa Dettatura Apple"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pular e usar o Ditado da Apple"
+          }
+        }
+      }
+    },
     "先到 ChatGPT 設定的「安全性」，開啟裝置代碼登入，再取得新代碼。代碼 15 分鐘內有效。" : {
       "localizations" : {
         "en" : {
@@ -3119,6 +3423,82 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Igual em qualquer app: mude para Haze, toque e fale."
+          }
+        }
+      }
+    },
+    "在手機上轉成文字，不需要帳號。\n登入 ChatGPT，中英夾雜也聽得準。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works on your phone, no account needed.\nSign in to ChatGPT for better results when you mix languages."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在手机上转成文字，不需要账号。\n登录 ChatGPT，中英夹杂也听得准。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iPhone上で文字にします。アカウントは不要です。\nChatGPTにログインすると、言語が混ざってもより正確です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "휴대폰에서 바로 글로 바꿔요. 계정이 필요 없어요.\nChatGPT에 로그인하면 여러 언어를 섞어도 더 정확해요."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển thành chữ ngay trên điện thoại, không cần tài khoản.\nĐăng nhập ChatGPT để nghe chính xác hơn khi trộn ngôn ngữ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diproses di ponsel, tanpa akun.\nMasuk ke ChatGPT agar lebih akurat saat mencampur bahasa."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แปลงเป็นข้อความบนโทรศัพท์ ไม่ต้องมีบัญชี\nลงชื่อเข้า ChatGPT เพื่อความแม่นยำเมื่อพูดหลายภาษาปนกัน"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funciona en tu iPhone, sin cuenta.\nInicia sesión en ChatGPT para mayor precisión al mezclar idiomas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout se passe sur l’iPhone, sans compte.\nConnectez-vous à ChatGPT pour plus de précision en mélangeant les langues."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft auf dem iPhone, ohne Konto.\nMit ChatGPT genauer, wenn du Sprachen mischst."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funziona sull’iPhone, senza account.\nAccedi a ChatGPT per più precisione quando mescoli le lingue."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funciona no iPhone, sem conta.\nEntre no ChatGPT para mais precisão ao misturar idiomas."
           }
         }
       }
@@ -6545,78 +6925,78 @@
         }
       }
     },
-    "登出後，鍵盤無法使用。" : {
+    "登出後，改用 Apple 聽寫。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The keyboard won’t work once you’re signed out."
+            "value" : "Once you’re signed out, Haze uses Apple Dictation."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出登录后，键盘无法使用。"
+            "value" : "退出登录后，改用 Apple 听写。"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ログアウトすると、キーボードは使えません。"
+            "value" : "ログアウトすると、Appleの音声入力に切り替わります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "로그아웃하면 키보드를 쓸 수 없어요."
+            "value" : "로그아웃하면 Apple 받아쓰기를 사용해요."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bàn phím sẽ không dùng được sau khi đăng xuất."
+            "value" : "Sau khi đăng xuất, Haze dùng Đọc chính tả Apple."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Papan ketik tidak berfungsi setelah keluar."
+            "value" : "Setelah keluar, Haze memakai Dikte Apple."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แป้นพิมพ์จะใช้ไม่ได้หลังลงชื่อออก"
+            "value" : "หลังลงชื่อออก Haze จะใช้การป้อนตามคำบอกของ Apple"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El teclado no funcionará sin sesión iniciada."
+            "value" : "Sin sesión iniciada, Haze usa Dictado de Apple."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le clavier ne fonctionnera plus une fois déconnecté."
+            "value" : "Une fois déconnecté, Haze utilise la Dictée Apple."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohne Anmeldung funktioniert die Tastatur nicht."
+            "value" : "Nach dem Abmelden nutzt Haze das Apple-Diktat."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Senza accesso la tastiera non funziona."
+            "value" : "Senza accesso, Haze usa Dettatura Apple."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O teclado não funciona depois de sair."
+            "value" : "Depois de sair, o Haze usa o Ditado da Apple."
           }
         }
       }
@@ -7986,82 +8366,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abra o app Haze e permita o microfone"
-          }
-        }
-      }
-    },
-    "請打開「Haze」App，登入 ChatGPT" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the Haze app and sign in to ChatGPT"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请打开“Haze”App，登录 ChatGPT"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hazeアプリを開いてChatGPTにログインしてください"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haze 앱을 열어 ChatGPT에 로그인하세요"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mở ứng dụng Haze và đăng nhập ChatGPT"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buka app Haze dan masuk ke ChatGPT"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "เปิดแอป Haze แล้วลงชื่อเข้า ChatGPT"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abre la app Haze e inicia sesión en ChatGPT"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez l’app Haze et connectez-vous à ChatGPT"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haze-App öffnen und bei ChatGPT anmelden"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri l’app Haze e accedi a ChatGPT"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abra o app Haze e entre no ChatGPT"
           }
         }
       }

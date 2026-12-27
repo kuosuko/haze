@@ -38,11 +38,15 @@ final class PillSetup {
     let isRehearsal = false
     #endif
 
-    /// Where the app is. After the welcome, a page comes back only when what
-    /// it set up is gone: signed out, or the microphone switched off.
+    /// Signing in was asked for after the welcome. Without ChatGPT, Apple's
+    /// dictation does the work, so nobody has to.
+    private var isConnecting = false
+
+    /// Where the app is. After the welcome, a page comes back only when it is
+    /// asked for, or when the microphone was switched off.
     var page: Page {
         guard reached == .home else { return reached }
-        if login == nil { return .account }
+        if isConnecting, login == nil { return .account }
         if microphone != .granted { return .microphone }
         return .home
     }
@@ -54,6 +58,14 @@ final class PillSetup {
 
     func next() { move(by: 1) }
     func back() { move(by: -1) }
+
+    func connect() { isConnecting = true }
+
+    /// On without ChatGPT.
+    func skipAccount() {
+        isConnecting = false
+        next()
+    }
 
     private func move(by step: Int) {
         guard isWelcoming, let page = Page(rawValue: reached.rawValue + step) else { return }
@@ -74,9 +86,10 @@ final class PillSetup {
         keyboardAdded = Self.keyboardIsListed
         microphone = AVAudioApplication.shared.recordPermission
         comeBack()
-        guard login != nil else { return }
-        // Apple's part, for the draft in the keyboard.
+        // Apple's part: the draft in the keyboard, or all of it without ChatGPT.
         Task { await LiveDraft.install() }
+        guard login != nil else { return }
+        isConnecting = false
         // Renewed here, days ahead, so the keyboard rarely has to.
         _ = try? await ChatGPTLogin.shared.tokens(ahead: ChatGPTLogin.early)
         await refreshUsage()
@@ -161,6 +174,7 @@ final class PillSetup {
 
     func signOut() async {
         login = nil
+        isConnecting = false
         usage = nil
         ChatGPTUsage.forget()
         await ChatGPTLogin.shared.signOut()

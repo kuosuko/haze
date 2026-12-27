@@ -63,7 +63,18 @@ struct PillHome: View {
 
     @ViewBuilder
     private var remaining: some View {
-        if let left, let usage = setup.usage, let window = usage.tightest() {
+        if setup.login == nil {
+            VStack(spacing: 10) {
+                Text(String(localized: "Apple 聽寫"))
+                    .font(.system(size: 32, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(String(localized: "在手機上轉成文字，不需要帳號。\n登入 ChatGPT，中英夾雜也聽得準。"))
+                    .font(.system(size: 17))
+                    .lineSpacing(4)
+                    .foregroundStyle(Color.haze)
+            }
+            .multilineTextAlignment(.center)
+        } else if let left, let usage = setup.usage, let window = usage.tightest() {
             VStack(spacing: 0) {
                 Text(verbatim: "\(left)%")
                     .font(.system(size: 80, weight: .heavy, design: .rounded).monospacedDigit())
@@ -109,7 +120,26 @@ struct PillHome: View {
             : String(localized: "\(window.name)額度・\(ChatGPTUsage.wait(until: window.resets))恢復")
     }
 
+    @ViewBuilder
     private var account: some View {
+        if setup.login == nil { signIn } else { signedIn }
+    }
+
+    private var signIn: some View {
+        VStack(spacing: 0) {
+            Button(action: setup.connect) {
+                HStack(spacing: 10) {
+                    Image(.chatGPTMark).resizable().frame(width: 22, height: 22)
+                    Text(String(localized: "以 ChatGPT 登入"))
+                }
+            }
+            .buttonStyle(MainButton())
+            .padding(.top, 8)
+            if let rehearse { Button(String(localized: "重看介紹（測試）"), action: rehearse).buttonStyle(QuietButton()) }
+        }
+    }
+
+    private var signedIn: some View {
         HStack(spacing: 10) {
             Image(.chatGPTMark).resizable().frame(width: 18, height: 18).accessibilityHidden(true)
             Text(setup.login?.email ?? String(localized: "已登入 ChatGPT")).font(.system(size: 15)).lineLimit(1).truncationMode(.middle)
@@ -127,7 +157,7 @@ struct PillHome: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(String(localized: "帳號選項"))
-            .confirmationDialog(String(localized: "登出後，鍵盤無法使用。"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
+            .confirmationDialog(String(localized: "登出後，改用 Apple 聽寫。"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
                 Button(String(localized: "登出"), role: .destructive) { Task { await setup.signOut() } }
             }
         }

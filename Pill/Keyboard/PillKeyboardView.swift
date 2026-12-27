@@ -50,15 +50,27 @@ struct PillKeyboardView: View {
     private var topRow: some View {
         HStack {
             if model.phase == .idle {
-                HStack(spacing: 14) {
-                    TidySwitch(isOn: $model.tidies)
-                    TranslationMenu(translation: $model.translation)
+                if model.canRewrite {
+                    HStack(spacing: 14) {
+                        TidySwitch(isOn: $model.tidies)
+                        TranslationMenu(translation: $model.translation)
+                    }
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.leading, 4)
                 }
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.leading, 4)
                 Spacer(minLength: 8)
-                if let usage = model.usage { UsageBadge(usage: usage) }
+                if !model.isSignedIn {
+                    // Who is writing, where the plan would be.
+                    Text(String(localized: "Apple 聽寫"))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.trailing, 6)
+                } else if let usage = model.usage {
+                    UsageBadge(usage: usage)
+                }
             } else {
                 Button(action: model.cancel) {
                     Image(systemName: "xmark")
@@ -98,7 +110,7 @@ struct PillKeyboardView: View {
         case .working:
             // Words already typed are being tidied; the rest is new.
             if model.last != nil { String(localized: "整理中…") }
-            else if let translation = model.translation { String(localized: "翻成\(translation.name)…") }
+            else if let target = model.target { String(localized: "翻成\(target.name)…") }
             else { String(localized: "轉成文字…") }
         }
     }
@@ -120,12 +132,12 @@ struct PillKeyboardView: View {
         } else if case .pending(let message) = model.phase {
             Text(message).foregroundStyle(.secondary)
         } else if model.phase == .idle, let last = model.last {
-            if last.spoken == nil {
-                FollowUp(title: String(localized: "整理剛才這段"), systemImage: "text.badge.checkmark", action: model.tidyLast)
-            } else {
+            if last.spoken != nil {
                 FollowUp(title: String(localized: "改回原文"), systemImage: "arrow.uturn.backward", action: model.undoLast)
+            } else if model.canRewrite {
+                FollowUp(title: String(localized: "整理剛才這段"), systemImage: "text.badge.checkmark", action: model.tidyLast)
             }
-        } else if model.phase == .idle, let warning = model.usage?.warning() {
+        } else if model.phase == .idle, model.isSignedIn, let warning = model.usage?.warning() {
             Text(warning).foregroundStyle(.orange)
         }
     }

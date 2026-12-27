@@ -3,7 +3,7 @@
 <img src="../docs/images/haze-banner.png" width="840" alt="Haze。你說，我打字。">
 
 **一顆按鈕的 iPhone 語音輸入鍵盤。** 按一下，說話，再按一下，文字直接打進目前的 App。<br>
-使用你現有的 ChatGPT 帳號。不需 API key，沒有伺服器，不另外收費。
+使用你現有的 ChatGPT 帳號，沒有帳號則用 Apple 聽寫。不需 API key，沒有伺服器，不另外收費。
 
 [![授權：MIT](https://img.shields.io/badge/license-MIT-8fb4de?style=flat-square)](../LICENSE)
 [![iOS 26+](https://img.shields.io/badge/iOS-26%2B-14263d?style=flat-square&logo=apple&logoColor=white)](#自行編譯)
@@ -22,7 +22,7 @@
 > [!WARNING]
 > **非官方專案。** Haze 是個人作品，並非由 OpenAI 或 Apple 製作、認可或支援。「ChatGPT」「OpenAI」為 OpenAI 的商標。
 >
-> 登入方式與 OpenAI 開源的 [Codex CLI](https://github.com/openai/codex) 相同，使用同一組未公開說明的介面，隨時可能失效；這樣使用也可能違反 [OpenAI 的使用條款](https://openai.com/policies/terms-of-use/)。請使用自己的帳號，風險自負。
+> ChatGPT 可以不登入。登入方式與 OpenAI 開源的 [Codex CLI](https://github.com/openai/codex) 相同，使用同一組未公開說明的介面，隨時可能失效；這樣使用也可能違反 [OpenAI 的使用條款](https://openai.com/policies/terms-of-use/)。請使用自己的帳號，風險自負。
 
 ## 為什麼做 Haze
 
@@ -33,6 +33,7 @@
 | | |
 |---|---|
 | **說話變文字** | 輸出你說的語言。說話時顯示 Apple 在手機上辨識的草稿，最後打進去的是 ChatGPT 的版本 |
+| **沒有帳號也能用** | 沒登入時由 Apple 在手機上轉成文字，錄音不離開手機。這時整理與翻譯需要支援 Apple Intelligence 的 iPhone |
 | **整理文字** | 去掉贅字、補上標點。可以只整理上一句，也可以每句自動整理。再按一下，改回原文 |
 | **翻譯** | 說一種語言，打出另一種，共 14 種可選 |
 | **沒人說話，不送出** | 沒聽到說話的錄音不會上傳 |
@@ -49,7 +50,7 @@ App Store 沒有上架。先用 Xcode [自行編譯](#自行編譯)，打開 Haz
 <img src="../docs/images/haze-setup.png" width="840" alt="四個設定頁面：麥克風、登入代碼、加入鍵盤、試說一句">
 
 1. **麥克風**：允許後說句話，雲會隨聲音升高。
-2. **ChatGPT**：在 OpenAI 的網頁登入，輸入 Haze 給的代碼。鍵盤開啟後，按一下即可填入代碼。
+2. **ChatGPT**：在 OpenAI 的網頁登入，輸入 Haze 給的代碼。鍵盤開啟後，按一下即可填入代碼。也可以略過，改用 Apple 聽寫。
 3. **鍵盤**：在「設定」打開 Haze 和「允許完整取用」，動態島會顯示步驟。
 4. **換你說**：按住 🌐 選 Haze，按一下雲，開始說話。
 
@@ -63,24 +64,28 @@ flowchart LR
     mic --> check{"有人說話？"}
     draft --> check
     check -- "沒有" --> drop["不送出"]
-    check -- "有" --> gpt["ChatGPT<br/>轉成文字"]
+    check -- "有，已登入" --> gpt["ChatGPT<br/>轉成文字"]
+    check -- "有，沒登入" --> apple["Apple 語音辨識<br/>在手機上轉成文字"]
+    apple --> tidy
     gpt --> tidy["整理或翻譯<br/>（可選）"]
     tidy --> field["目前的文字欄位"]
 ```
 
 - **鍵盤直接錄音**，不必跳到 App 再跳回來。
-- **兩邊一起聽**：Apple 的辨識即時，且只在手機上執行，負責顯示草稿、判斷有沒有人說話；ChatGPT 較準確，負責最後的文字。
+- **兩邊一起聽**：Apple 的辨識即時，且只在手機上執行，負責顯示草稿、判斷有沒有人說話；ChatGPT 較準確，登入後由它負責最後的文字。
 - **上傳前剪掉頭尾的靜音**，單次錄音最長 5 分鐘。
 - **整理與翻譯**使用 Codex 提供的最小模型。結果偏離原意時，保留原文。
 
 ## 你的聲音去了哪裡
 
-- **錄音**：按下「完成」後，從手機直接傳到 OpenAI。即時草稿只留在手機上。
+- **錄音**：登入 ChatGPT 時，按下「完成」後從手機直接傳到 OpenAI。沒登入時，錄音不離開手機。即時草稿一律只留在手機上。
 - **密碼**：在 OpenAI 的網頁輸入，Haze 看不到。
 - **登入資料**：存在手機的鑰匙圈，只有 Haze App 和鍵盤讀得到。
 - **沒有第三方**：沒有自己的伺服器，不收集使用資料，不需註冊。
 
 ## 常見問題
+
+**一定要有 ChatGPT 嗎？** 不用。沒登入時由 Apple 在手機上聽寫，以手機設定的語言為準。ChatGPT 聽得更準，尤其是一句話夾雜兩種語言時。
 
 **需要 ChatGPT Plus 嗎？** 目前只用過一個帳號。免費帳號或許可行，尚未試過。
 

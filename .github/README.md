@@ -3,7 +3,7 @@
 <img src="../docs/images/haze-banner-en.png" width="840" alt="Haze. You talk, I type.">
 
 **A dictation keyboard for iPhone with one button.** Tap, talk, tap again: the words are in whatever app you are using.<br>
-It runs on the ChatGPT account you already have. No API key, no server, no subscription of its own.
+It runs on the ChatGPT account you already have, or on Apple's dictation without one. No API key, no server, no subscription of its own.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8fb4de?style=flat-square)](../LICENSE)
 [![iOS 26+](https://img.shields.io/badge/iOS-26%2B-14263d?style=flat-square&logo=apple&logoColor=white)](#build-it)
@@ -22,7 +22,7 @@ It runs on the ChatGPT account you already have. No API key, no server, no subsc
 > [!WARNING]
 > **Unofficial.** Haze is a personal project, not made, endorsed or supported by OpenAI or Apple. "ChatGPT" and "OpenAI" are OpenAI's trademarks.
 >
-> It signs in the way OpenAI's open-source [Codex CLI](https://github.com/openai/codex) does and talks to the same private endpoints. They are undocumented and can stop working any day, and using them this way may go against [OpenAI's terms](https://openai.com/policies/terms-of-use/). Use your own account, at your own risk.
+> Signing in to ChatGPT is optional. If you do, Haze signs in the way OpenAI's open-source [Codex CLI](https://github.com/openai/codex) does and talks to the same private endpoints. They are undocumented and can stop working any day, and using them this way may go against [OpenAI's terms](https://openai.com/policies/terms-of-use/). Use your own account, at your own risk.
 
 ## Why
 
@@ -33,6 +33,7 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 | | |
 |---|---|
 | **Types what you say** | In the language you speak. A draft from Apple's on-device transcriber appears while you talk; ChatGPT's version is what gets typed |
+| **Works without an account** | Not signed in, Apple's transcriber writes the text and nothing leaves the phone. Tidying and translating then need an iPhone with Apple Intelligence |
 | **Tidies** | Filler words out, punctuation in. One tap for the last sentence, or a switch for all of them. One more tap brings back what you said |
 | **Translates** | Speak one language, type another: 14 to choose from |
 | **Keeps quiet** | Nothing is sent when nobody speaks |
@@ -49,7 +50,7 @@ There is no App Store version. [Build it](#build-it) with Xcode, open Haze, and 
 <img src="../docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, sign-in code, adding the keyboard, and a first try">
 
 1. **Microphone.** Allow it, say something, and the clouds rise with your voice.
-2. **ChatGPT.** Sign in on OpenAI's own page and enter the code Haze gives you. Once the keyboard is on, one tap types the code.
+2. **ChatGPT.** Sign in on OpenAI's own page and enter the code Haze gives you. Once the keyboard is on, one tap types the code. Or skip this and use Apple Dictation.
 3. **Keyboard.** Turn on Haze and **Allow Full Access** in Settings. A guide in the Dynamic Island shows the way.
 4. **Your turn.** Hold 🌐, choose Haze, tap the cloud and talk.
 
@@ -63,24 +64,28 @@ flowchart LR
     mic --> check{"Any speech?"}
     draft --> check
     check -- "no" --> drop["Nothing is sent"]
-    check -- "yes" --> gpt["ChatGPT<br/>transcribes"]
+    check -- "yes, signed in" --> gpt["ChatGPT<br/>transcribes"]
+    check -- "yes, no account" --> apple["Apple's transcriber<br/>on the phone"]
+    apple --> tidy
     gpt --> tidy["Tidy or translate<br/>(optional)"]
     tidy --> field["The text field<br/>you are in"]
 ```
 
 - **The keyboard records by itself.** No jumping to the app and back.
-- **Two listeners.** Apple's transcriber is instant and private, so it draws the draft and decides whether anyone spoke. ChatGPT is more accurate, so it writes the text.
+- **Two listeners.** Apple's transcriber is instant and private, so it draws the draft and decides whether anyone spoke. ChatGPT is more accurate, so it writes the text when you are signed in.
 - **Silence is cut** from both ends before anything is uploaded, and one recording lasts up to five minutes.
 - **Tidying and translating** use the smallest model Codex offers. If its answer drifts from what you said, the original stays.
 
 ## Your words, and where they go
 
-- **Recordings** go from your phone straight to OpenAI when you tap Done. The live draft never leaves the phone.
+- **Recordings** go from your phone straight to OpenAI when you tap Done, if you are signed in. Without a sign-in they never leave the phone, and neither does the live draft.
 - **Your password** is typed on OpenAI's page. Haze never sees it.
 - **The sign-in** is kept in the phone's keychain, shared only between the app and its keyboard.
 - **No one else is involved.** No server of ours, no analytics, no account with us.
 
 ## FAQ
+
+**Do I need ChatGPT?** No. Without it, Apple's on-device dictation does the work, in the one language your phone is set to. ChatGPT hears better, above all when languages mix.
 
 **Do I need ChatGPT Plus?** Haze has been used with one account so far. A free account may work, but has not been tried.
 

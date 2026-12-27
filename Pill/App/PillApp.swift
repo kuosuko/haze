@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Haze: dictation for the family. Sign in to ChatGPT, add the keyboard, talk.
+/// Haze: dictation for the family. Add the keyboard, talk; ChatGPT hears best.
 @main
 struct PillApp: App {
     @State private var setup = PillSetup()

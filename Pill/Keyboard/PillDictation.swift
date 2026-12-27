@@ -1,8 +1,8 @@
 import Observation
 import UIKit
 
-/// Tap the pill, talk, tap again: the words are typed. Everything runs on the
-/// ChatGPT sign-in made in the app.
+/// Tap the pill, talk, tap again: the words are typed. ChatGPT writes them once
+/// signed in to in the app; until then Apple does, on the phone.
 @MainActor
 @Observable
 final class PillDictation {
@@ -24,6 +24,14 @@ final class PillDictation {
     private(set) var notice: String?
     /// What was typed last, while it still sits right before the cursor.
     private(set) var last: Last?
+
+    /// Whether ChatGPT does the work, or Apple.
+    private(set) var isSignedIn = true
+    /// Tidying and translating without ChatGPT take Apple Intelligence, which
+    /// not every phone has.
+    private(set) var canRewrite = true
+    /// The language chosen, as far as there is something to translate with.
+    var target: Translation? { canRewrite ? translation : nil }
 
     /// The app is waiting for this sign-in code; until it has it, there is
     /// nothing to dictate with.
@@ -127,7 +135,7 @@ final class PillDictation {
         isHearing = false
         phase = .recording(since: .now)
         draft.begin()
-        live.start()
+        live.start(isFinal: !isSignedIn)
         work = Task {
             do {
                 try await mic.start()
@@ -172,6 +180,11 @@ final class PillDictation {
         work = Task {
             let samples = await mic.stop()
             draft.close()
+            guard isSignedIn else {
+                let heard = await live.finished()
+                guard !Task.isCancelled else { return }
+                return await type(samples, heard: heard)
+            }
             let isWordless = await live.endedWithoutWords()
             guard !Task.isCancelled else { return }
             if isWordless { dropWordless(samples) } else { await type(samples) }
@@ -209,18 +222,22 @@ final class PillDictation {
             show(String(localized: "請到「設定」開啟「允許完整取用」"), stays: true)
             return false
         }
-        guard ChatGPTLogin.saved != nil else {
-            show(String(localized: "請打開「Haze」App，登入 ChatGPT"), stays: true)
-            return false
-        }
+        lookAround()
         return true
     }
 
+    /// Who is there to write and rewrite. Signing in or out happens in the app.
+    private func lookAround() {
+        isSignedIn = ChatGPTLogin.saved != nil
+        canRewrite = isSignedIn || OnDeviceRewriter.ifAvailable() != nil
+    }
+
     /// Transcribes, polishes and types `samples`. The draft goes once the text
-    /// is in, and stays to be tried again when anything fails.
-    private func type(_ samples: [Int16]) async {
+    /// is in, and stays to be tried again when anything fails. `heard`: what
+    /// Apple made of it already, when Apple is the one writing.
+    private func type(_ samples: [Int16], heard: String? = nil) async {
         do {
-            let (text, spoken) = try await words(in: samples)
+            let (text, spoken) = try await words(in: samples, heard: heard)
             guard !Task.isCancelled else { return }
             insert(text, spoken: text == spoken ? nil : spoken)
             live.clear()
@@ -245,25 +262,36 @@ final class PillDictation {
         }
     }
 
-    private func words(in samples: [Int16]) async throws -> (text: String, spoken: String) {
-        let speech = SpeechTrim.trim(Loudness.normalized(samples), sampleRate: MicCapture.sampleRate)
-        guard speech.hasSpeech else { throw Transcriber.Failure.emptyResult }
-        let wav = WAV.encode(speech.samples, sampleRate: MicCapture.sampleRate)
-        let spoken = try await ChatGPTSpeech.transcribe(wav, filename: "speech.wav", traditionalChinese: writing.writesTraditional,
-                                                        timeout: 20, retriesOnce: true, trace: nil)
+    private func words(in samples: [Int16], heard: String?) async throws -> (text: String, spoken: String) {
+        let spoken = isSignedIn ? try await transcribed(samples) : try await heardByApple(samples, heard: heard)
         let result = await rewrite(spoken, as: style)
         try Task.checkCancellation()
-        if let translation {
+        if let target {
             // The words spoken, typed where others were asked for, need a word of why.
             if !result.polished { show(String(localized: "翻譯失敗，已輸入原文")) }
-            guard translation.isChinese || !result.polished else { return (result.text, spoken) }
+            guard target.isChinese || !result.polished else { return (result.text, spoken) }
         }
         return (writing.written(result.text), spoken)
     }
 
+    private func heardByApple(_ samples: [Int16], heard: String?) async throws -> String {
+        let text = if let heard { heard } else { try await LiveDraft.transcribe(samples) }
+        guard !text.isEmpty else { throw Transcriber.Failure.emptyResult }
+        // Apple leaves a space before some Chinese punctuation.
+        return writing.written(text.replacing(/\s+(?=[，。！？、；：])/, with: ""))
+    }
+
+    private func transcribed(_ samples: [Int16]) async throws -> String {
+        let speech = SpeechTrim.trim(Loudness.normalized(samples), sampleRate: MicCapture.sampleRate)
+        guard speech.hasSpeech else { throw Transcriber.Failure.emptyResult }
+        let wav = WAV.encode(speech.samples, sampleRate: MicCapture.sampleRate)
+        return try await ChatGPTSpeech.transcribe(wav, filename: "speech.wav", traditionalChinese: writing.writesTraditional,
+                                                  timeout: 20, retriesOnce: true, trace: nil)
+    }
+
     /// Luna, then Apple Intelligence on the phone; `text` itself when neither can.
     private func rewrite(_ text: String, as style: PolishStyle) async -> (text: String, polished: Bool) {
-        let rewriters: [any TextRewriter] = [LunaRewriter()] + [OnDeviceRewriter.ifAvailable()].compactMap { $0 }
+        let rewriters: [any TextRewriter] = (isSignedIn ? [LunaRewriter()] : []) + [OnDeviceRewriter.ifAvailable()].compactMap { $0 }
         return await Polish.run(text, style: style, spellings: [], traditionalChinese: writing.writesTraditional, through: rewriters)
     }
 
@@ -271,7 +299,7 @@ final class PillDictation {
 
     /// Tidies what was just typed, in its place.
     func tidyLast() {
-        guard phase == .idle, let last, last.spoken == nil else { return }
+        guard canRewrite, phase == .idle, let last, last.spoken == nil else { return }
         haptics.impactOccurred()
         guard isReady(), isStillTyped(last.typed) else { return self.last = nil }
         show(nil)
@@ -329,8 +357,8 @@ final class PillDictation {
     }
 
     private var style: PolishStyle {
-        if let translation { return .translation(to: translation.target, tidies: tidies) }
-        return .withID(tidies ? PolishStyle.cleanID : PolishStyle.asSpokenID)
+        if let target { return .translation(to: target.target, tidies: tidies) }
+        return .withID(tidies && canRewrite ? PolishStyle.cleanID : PolishStyle.asSpokenID)
     }
 
     // MARK: Coming and going
@@ -374,6 +402,11 @@ final class PillDictation {
         self.usage = usage
     }
 
+    func pose(isSignedIn: Bool, canRewrite: Bool) {
+        self.isSignedIn = isSignedIn
+        self.canRewrite = canRewrite
+    }
+
     func pose(code: String, typed: Bool) {
         self.code = code
         hasTypedCode = typed
@@ -381,6 +414,7 @@ final class PillDictation {
     #endif
 
     private func refreshUsage(force: Bool = false) async {
+        guard isSignedIn else { return }
         if !force, let usage, Date.now.timeIntervalSince(usage.fetched) < Self.usageAge { return }
         // Only for show: without it the last known number stays.
         if let latest = try? await ChatGPTUsage.fetch() { usage = latest }

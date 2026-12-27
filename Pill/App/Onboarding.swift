@@ -386,6 +386,7 @@ struct Onboarding: View {
                 }
             }
             .buttonStyle(MainButton())
+            Button(String(localized: "先不登入，用 Apple 聽寫"), action: skipAccount).buttonStyle(QuietButton())
         case .starting:
             Button {} label: { ProgressView().tint(.white) }
                 .buttonStyle(MainButton())
@@ -417,6 +418,11 @@ struct Onboarding: View {
         // The keyboard makes room for the clouds.
         trying = false
         tide.turn(.finale) { setup.next() }
+    }
+
+    private func skipAccount() {
+        guard setup.isWelcoming else { return setup.skipAccount() }
+        tide.turn { setup.skipAccount() }
     }
 
     private func goOn() { tide.turn { setup.next() } }
