@@ -24,6 +24,16 @@
 >
 > ChatGPT 可以不登入。登入方式與 OpenAI 開源的 [Codex CLI](https://github.com/openai/codex) 相同，使用同一組未公開說明的介面，隨時可能失效；這樣使用也可能違反 [OpenAI 的使用條款](https://openai.com/policies/terms-of-use/)。請使用自己的帳號，風險自負。
 
+## 目前狀態
+
+| 項目 | 狀態 |
+|---|---|
+| **用 ChatGPT 聽寫** | 可以使用。在一支 iPhone Duo（iOS 27）上用過 |
+| **用 Apple 聽寫，不登入** | 在模擬器上可以使用，由 Mac 代為辨識。尚未在手機上試過 |
+| **整理與翻譯** | 兩種方式都已完成。譯文尚未經母語者檢查 |
+| **13 種介面語言** | 已完成。繁體中文以外由 AI 翻譯 |
+| **下載** | 尚未提供，需用 Xcode [自行編譯](#自行編譯) |
+
 ## 為什麼做 Haze
 
 一句話夾雜中英文時，iPhone 內建的聽寫常聽錯；好用的語音輸入 App 要訂閱，或要自備 API key。ChatGPT 聽得準，很多人也早有帳號。Haze 把它放進只有一顆按鈕的鍵盤，全家人都能用。
@@ -42,6 +52,14 @@
 | **剩餘額度** | 顯示 ChatGPT 方案還剩多少、何時恢復。與 Codex 的用量共用 |
 
 <img src="../docs/images/haze-states.png" width="840" alt="鍵盤的三種狀態：翻成越南文、改回原文、深色模式">
+
+## 開箱影片
+
+<a href="../docs/haze-unboxing.mp4"><img src="../docs/images/haze-unboxing.jpg" width="430" alt="iPhone Duo 上的 Haze，說話時文字出現在鍵盤上。點按播放影片"></a>
+
+[播放影片](../docs/haze-unboxing.mp4)（84 秒）：從第一次打開到說出第一句話，全程不登入 ChatGPT。
+
+<sub>在 Apple 的 iPhone Duo 模擬器上錄製。模擬器沒有語音辨識，由 Mac 上的 Apple 語音辨識代為聽寫。人聲與桌面為 AI 生成，事後加上；等待的時間已剪掉。</sub>
 
 ## 開始使用
 
@@ -103,6 +121,7 @@ flowchart LR
 
 - 只在一支 iPhone 上用過：iPhone Duo，iOS 27。最低支援版本設為 iOS 26，尚未試過。
 - iPhone Duo 內側螢幕的版面只在 Mac 上繪製檢查過，尚未在手機上確認。
+- Apple 聽寫常把「回」寫成「迴」，Haze 目前不會修正。
 - OpenAI 可能隨時更動介面。聽寫若突然全面失效，多半是這個原因。
 
 ## 自行編譯

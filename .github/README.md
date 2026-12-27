@@ -24,6 +24,16 @@ It runs on the ChatGPT account you already have, or on Apple's dictation without
 >
 > Signing in to ChatGPT is optional. If you do, Haze signs in the way OpenAI's open-source [Codex CLI](https://github.com/openai/codex) does and talks to the same private endpoints. They are undocumented and can stop working any day, and using them this way may go against [OpenAI's terms](https://openai.com/policies/terms-of-use/). Use your own account, at your own risk.
 
+## Status
+
+| Part | State |
+|---|---|
+| **Dictation with ChatGPT** | Works. Used on one iPhone Duo with iOS 27 |
+| **Dictation with Apple, no account** | Works in the simulator, with a Mac doing the listening. Not yet tried on a phone |
+| **Tidying and translating** | Built for both ways. The translations have not been checked by native speakers |
+| **Interface in 13 languages** | Done. All but Traditional Chinese translated by AI |
+| **Download** | None yet. [Build it](#build-it) with Xcode |
+
 ## Why
 
 The iPhone's own dictation often trips when a sentence mixes two languages, and the good dictation apps want a subscription or an API key. ChatGPT already hears speech very well, and many people already have an account. Haze puts it on a keyboard with a single button, simple enough for the whole family.
@@ -42,6 +52,14 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 | **Shows what's left** | How much of your ChatGPT plan remains, and when it resets. It is shared with your use of Codex |
 
 <img src="../docs/images/haze-states-en.png" width="840" alt="Three states of the keyboard: translating into Vietnamese, going back to the original words, and dark mode">
+
+## Watch it being set up
+
+<a href="../docs/haze-unboxing.mp4"><img src="../docs/images/haze-unboxing.jpg" width="430" alt="Haze on an iPhone Duo, words appearing on the keyboard as they are spoken. Opens the video"></a>
+
+[Play the video](../docs/haze-unboxing.mp4) (84 seconds, in Traditional Chinese): from the first tap on the icon to the first sentence, without a ChatGPT account.
+
+<sub>Recorded in Apple's iPhone Duo simulator. The simulator has no speech recognition, so a Mac running Apple's transcriber did the listening. The voice and the tabletop are AI-generated and were added afterwards, and waiting time is cut.</sub>
 
 ## Quick start
 
@@ -103,6 +121,7 @@ flowchart LR
 
 - It has only run on one iPhone, an iPhone Duo with iOS 27. iOS 26 is the build target but has not been tried.
 - The layout for the Duo's inner screen has been drawn and checked on a Mac, not on the phone.
+- Apple's dictation often writes 回 as 迴 in Traditional Chinese, and Haze does not correct it yet.
 - OpenAI can change the endpoints without notice. When dictation stops working for everyone, that is the likely reason.
 
 ## Build it
