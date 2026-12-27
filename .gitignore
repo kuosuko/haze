@@ -5,9 +5,6 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 
-# Bundles made while drawing the Stick pictures
-*.bundle
-
 .DS_Store
 
 # Your own team and bundle identifiers (Config/Local.example.xcconfig)

@@ -1,134 +1,157 @@
 <div align="center">
 
-<img src="iOS/Resources/stick-hero.png" width="160" alt="">
+<img src="docs/images/haze-banner-en.png" width="840" alt="Haze. You talk, I type.">
 
-# M5Stick Dictation
+**A dictation keyboard for iPhone with one button.** Tap, talk, tap again: the words are in whatever app you are using.<br>
+It runs on the ChatGPT account you already have, or on Apple's dictation without one. No API key, no server, no subscription of its own.
 
-**Press a button, talk, and the text lands in whatever you are typing on your iPhone.** An M5Stack StickS3 records; the iPhone transcribes and types it through its own keyboard.
-
-[![License: MIT](https://img.shields.io/badge/license-MIT-ecba40?style=flat-square)](LICENSE)
-[![iOS 26+](https://img.shields.io/badge/iOS-26%2B-000000?style=flat-square&logo=apple&logoColor=white)](#build-the-app)
-[![M5Stack StickS3](https://img.shields.io/badge/M5Stack-StickS3-0a5ceb?style=flat-square)](https://docs.m5stack.com/en/core/StickS3)
-[![ESP32-S3](https://img.shields.io/badge/ESP32--S3-pioarduino-555555?style=flat-square)](#flash-the-stick)
+[![License: MIT](https://img.shields.io/badge/license-MIT-8fb4de?style=flat-square)](LICENSE)
+[![iOS 26+](https://img.shields.io/badge/iOS-26%2B-14263d?style=flat-square&logo=apple&logoColor=white)](#build-it)
+[![Swift 6](https://img.shields.io/badge/Swift-6-f05138?style=flat-square&logo=swift&logoColor=white)](#project-layout)
+[![13 languages](https://img.shields.io/badge/interface-13%20languages-8fb4de?style=flat-square)](#faq)
+[![Unofficial](https://img.shields.io/badge/OpenAI-unofficial-999999?style=flat-square)](#known-issues)
 
 [English](README.md) · [繁體中文](README.zh-TW.md)
 
+<img src="docs/images/haze-demo-en.gif" width="430" alt="Demo: a tap on the cloud, a spoken sentence with a live draft, the text typed into a chat, tidied with one more tap, and sent">
+
+<sub>Drawn by the app's own code, with a sample sentence.</sub>
+
 </div>
 
-> [!IMPORTANT]
-> You need an [M5Stack StickS3](https://docs.m5stack.com/en/core/StickS3) and an API key for a transcription service (Groq or OpenAI), or a transcription server of your own. The project is not affiliated with M5Stack, Groq or OpenAI.
-
-> [!TIP]
-> **Only write English?** The Stick keyboard exists because Chinese can't be typed with key presses; it has to be inserted by a keyboard on the phone. English can, so the Stick could act as a Bluetooth keyboard and type into any app without switching keyboards. Not built yet: see [the Stick as a Bluetooth keyboard](docs/ble-keyboard.md).
+> [!WARNING]
+> **Unofficial.** Haze is a personal project, not made, endorsed or supported by OpenAI or Apple. "ChatGPT" and "OpenAI" are OpenAI's trademarks.
+>
+> Signing in to ChatGPT is optional. If you do, Haze signs in the way OpenAI's open-source [Codex CLI](https://github.com/openai/codex) does and talks to the same private endpoints. They are undocumented and can stop working any day, and using them this way may go against [OpenAI's terms](https://openai.com/policies/terms-of-use/). Use your own account, at your own risk.
 
 ## Status
 
 | Part | State |
 |---|---|
-| **Stick** | Hold to talk, or tap to start and tap to send. Deep-sleeps after 15 seconds idle; a press wakes it and it records while the phone reconnects. Screen in Chinese or English, following the phone |
-| **iPhone app** | Pairing, transcription, polish, history, Stick settings. Used daily on an iPhone Duo (iOS 27) |
-| **Stick keyboard** | Types results into any text field. Rewrites the last sentence in a style, or the way you say into the Stick ("shorter", "make it a question"), with undo. The last result again, saved snippets, kaomoji |
-| **Dreaming** | Every 10 dictations, a model reads them and keeps a short profile of you and a spelling list for polish, editable in settings. Apple's Private Cloud Compute when the app has it (iOS 27); otherwise your OpenAI or own server. Not Groq: its free tier runs out on a round |
-| **Haze** | A second app, without the Stick: one button on a keyboard, on your own ChatGPT login. Unofficial; see [the Haze page](.github/README.md) |
-| **Transcription** | Groq in daily use. OpenAI and OpenAI-compatible servers are supported but not yet tried |
+| **Dictation with ChatGPT** | Works. Used on one iPhone Duo with iOS 27 |
+| **Dictation with Apple, no account** | Works. Used on an iPhone |
+| **Tidying and translating** | Built for both ways. The translations have not been checked by native speakers |
+| **Interface in 13 languages** | Done. All but Traditional Chinese translated by AI |
+| **Download** | None yet. [Build it](#build-it) with Xcode |
+
+## Why
+
+The iPhone's own dictation often trips when a sentence mixes two languages, and the good dictation apps want a subscription or an API key. ChatGPT already hears speech very well, and many people already have an account. Haze puts it on a keyboard with a single button, simple enough for the whole family.
+
+## What it does
+
+| Feature | What you get |
+|---|---|
+| **Types what you say** | In the language you speak. A draft from Apple's on-device transcriber appears while you talk; ChatGPT's version is what gets typed |
+| **Works without an account** | Not signed in, Apple's transcriber writes the text and nothing leaves the phone. Tidying and translating then need an iPhone with Apple Intelligence |
+| **Tidies** | Filler words out, punctuation in. One tap for the last sentence, or a style that does all of them. One more tap brings back what you said |
+| **Translates** | Speak one language, type another: 14 to choose from |
+| **Changes your style** | Formal, Classical Chinese, or like an anime hero with a dark power sealed inside. Tell Haze what you want to sound like; it words the instruction and shows you an example before you keep it. Works together with a translation |
+| **Keeps quiet** | Nothing is sent when nobody speaks |
+| **Loses nothing** | A recording that was cut off or failed to send stays on the phone, ready to try again |
+| **Writes Traditional Chinese** | Always, with no switch to find, unless the phone itself is set to Simplified |
+| **Shows what's left** | How much of your ChatGPT plan remains, and when it resets. It is shared with your use of Codex |
+
+<img src="docs/images/haze-states-en.png" width="840" alt="Three states of the keyboard: rewriting a sentence in the Chosen One style, a style and a language chosen together, and dark mode">
+
+## Watch it being set up
+
+https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
+
+This demo is without a ChatGPT account.
 
 ## Quick start
 
-1. Flash the Stick (see [Flash the Stick](#flash-the-stick)).
-2. Install the app: build it with Xcode ([Build the app](#build-the-app)), or sideload the IPA from [Releases](../../releases) ([Install without Xcode](#install-without-xcode)).
-3. Open the app, turn on the Stick, and tap **Connect** on the card that appears.
-4. In the app's settings, pick a transcription service and paste its key.
-5. Add the keyboard: Settings › General › Keyboard › Keyboards › Add New Keyboard › Stick, then turn on **Allow Full Access**.
-6. Hold the Stick's front button and talk.
+There is no App Store version. [Build it](#build-it) with Xcode, open Haze, and it walks you through the rest:
+
+<img src="docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, adding the keyboard, signing in to ChatGPT, and a first try">
+
+1. **Microphone.** Allow it, say something, and the clouds rise with your voice.
+2. **Keyboard.** Turn on Haze and **Allow Full Access** in Settings. A guide in the Dynamic Island shows the way.
+3. **ChatGPT.** Sign in on OpenAI's own page, which brings you back by itself. Or skip this and use Apple Dictation.
+4. **Your turn.** Hold 🌐, choose Haze, tap the cloud and talk.
+
+If OpenAI's page gets you nowhere, close it and Haze offers a code to enter instead. That way needs device code login turned on in ChatGPT's security settings.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    stick["StickS3<br/>records while you hold"] -- "Bluetooth LE<br/>ADPCM audio" --> app["Stick app<br/>on iPhone"]
-    app -- "AAC upload" --> stt["Groq / OpenAI /<br/>your server"]
-    stt -- "transcript" --> app
-    app -- "polish (optional)" --> app
-    app -- "app group" --> kb["Stick keyboard"]
-    kb -- "types it" --> field["the text field<br/>you are in"]
+    mic["Microphone<br/>in the keyboard"] --> draft["Apple's transcriber<br/>live draft, on the phone"]
+    mic --> check{"Any speech?"}
+    draft --> check
+    check -- "no" --> drop["Nothing is sent"]
+    check -- "yes, signed in" --> gpt["ChatGPT<br/>transcribes"]
+    check -- "yes, no account" --> apple["Apple's transcriber<br/>on the phone"]
+    apple --> tidy
+    gpt --> tidy["Tidy, translate or restyle<br/>(optional)"]
+    tidy --> field["The text field<br/>you are in"]
 ```
 
-<img src="docs/images/app-home-en.png" width="360" align="right" alt="The Stick app home on an iPhone Duo">
+- **The keyboard records by itself.** No jumping to the app and back.
+- **Two listeners.** Apple's transcriber is instant and private, so it draws the draft and decides whether anyone spoke. ChatGPT is more accurate, so it writes the text when you are signed in.
+- **Silence is cut** from both ends before anything is uploaded, and one recording lasts up to five minutes.
+- **Tidying and translating** use the smallest model Codex offers. If its answer drifts from what you said, the original stays.
 
-- **The Stick records and streams.** 16 kHz audio, compressed to IMA ADPCM, goes over Bluetooth LE as it is spoken. See [PROTOCOL.md](PROTOCOL.md).
-- **It sleeps between dictations.** A press wakes it from deep sleep and the microphone starts before Bluetooth does. Up to 120 seconds of audio wait in PSRAM until the phone reconnects, so the first word is kept.
-- **The iPhone transcribes.** Silence is trimmed, the speech is encoded as AAC and uploaded. Whisper gets no prompt: a prompt makes it echo text on silence.
-- **Polish is optional.** Your service's chat model fixes punctuation, filler words and self-corrections, or changes the tone. When there is no key, or the service fails or hits its rate limit (Groq's free tier runs out quickly), Apple Intelligence on the phone takes over on its own.
-- **The keyboard types it.** iOS doesn't let a background app paste, so results go to an app group the Stick keyboard reads and inserts from.
+## Your words, and where they go
 
-<br clear="right">
+- **Recordings** go from your phone straight to OpenAI when you tap Done, if you are signed in. Without a sign-in they never leave the phone, and neither does the live draft.
+- **Your password** is typed on OpenAI's page. Haze never sees it.
+- **The sign-in** is kept in the phone's keychain, shared only between the app and its keyboard.
+- **No one else is involved.** No server of ours, no analytics, no account with us.
 
 ## FAQ
 
-**Which Stick?** The M5Stack StickS3 (ESP32-S3, ES8311 codec). The older StickC Plus boards have a different microphone and power chip and are not supported.
+**Do I need ChatGPT?** No. Without it, Apple's on-device dictation does the work, in the one language your phone is set to. ChatGPT hears better, above all when languages mix.
 
-**Does it work in the background?** Yes. The app is woken by Bluetooth, transcribes, and the keyboard types the result the next time it is open, or at once if it is open already.
+**Do I need ChatGPT Plus?** No. A free account works, and it is what I use myself. Just mind the allowance for rewriting, which covers tidying, translating and styles: on a free account it comes back only once every 30 days.
 
-**Which services can transcribe?** Groq, OpenAI, or any server with an OpenAI-compatible `/v1/audio/transcriptions`, such as [whisper.cpp](https://github.com/ggml-org/whisper.cpp)'s server or LocalAI. Keys stay in the phone's keychain.
+**Why does it need Full Access?** Without it, iOS gives a keyboard no network, no microphone and no keychain, which is everything dictation needs. The keyboard only sends what you record.
 
-**Why does the keyboard need Full Access?** To read results from the app group it shares with the app. The only thing it sends anywhere is a sentence you ask it to rewrite, to your own polish service.
+**Which languages can I speak?** ChatGPT works out the language by itself, including two in one sentence. The live draft follows your phone's languages and appears where Apple's transcriber supports them.
 
-**How long does the battery last?** Not measured yet on the current firmware. The Stick deep-sleeps after 15 seconds idle, adjustable in the app.
+**Which languages is the app in?** English, Traditional and Simplified Chinese, Japanese, Korean, Vietnamese, Indonesian, Thai, Spanish, French, German, Italian and Portuguese. All but Traditional Chinese were translated by AI. Corrections are welcome.
+
+**Can I type letters on it?** No. It has space, delete and return. Hold 🌐 for your usual keyboard.
+
+**Will it be on the App Store?** Not planned. Apple expects a keyboard to work without Full Access and an app to have permission for the services it uses.
 
 ## Known issues
 
-- Once, after the app had been closed for a while, the phone didn't reconnect to the Stick until the app was opened.
-- The Stick's English screen and the sideloaded IPA have not been tried on a device yet.
+- It has only run on one iPhone, an iPhone Duo with iOS 27. iOS 26 is the build target but has not been tried.
+- The layout for the Duo's inner screen has been drawn and checked on a Mac, not on the phone.
+- Apple's dictation often writes 回 as 迴 in Traditional Chinese, and Haze does not correct it yet.
+- OpenAI can change the endpoints without notice. When dictation stops working for everyone, that is the likely reason.
 
-## Build the app
+## Build it
 
-Needs Xcode 27 and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+You need Xcode 27, [XcodeGen](https://github.com/yonaskolb/XcodeGen), an Apple developer account and an iPhone with iOS 26 or later.
 
 ```sh
+git clone https://github.com/kuosuko/haze.git && cd haze
 cp Config/Local.example.xcconfig Config/Local.xcconfig   # your team ID and bundle prefix
 xcodegen generate
-open StickDictation.xcodeproj
+open Haze.xcodeproj
 ```
 
-Run the `DuoDictate` scheme on your iPhone. The app, its keyboard and their app group are all named from the bundle prefix in `Local.xcconfig`.
-
-Dreaming uses Apple's Private Cloud Compute, which your App ID needs approval for. Without it, Dreaming uses your OpenAI or own server instead; with it, set `STICK_APP_ENTITLEMENTS = iOS/Stick-PCC.entitlements` in `Local.xcconfig`.
-
-## Install without Xcode
-
-Each release has an unsigned `Stick.ipa`. Install it with AltStore, SideStore or Sideloadly, which sign it with your own Apple ID. `Tools/build-ipa.sh` builds the same file.
-
-## Flash the Stick
-
-pioarduino needs Python 3.10–3.14 and a few GB for its toolchains, which `Firmware/tools/pio` keeps in `~/.stickdictation-pio` (or `STICK_PIO_ROOT`).
-
-```sh
-uv venv --python 3.13 ~/.stickdictation-pio/cli
-uv pip install --python ~/.stickdictation-pio/cli/bin/python platformio
-cd Firmware && tools/pio run -t upload
-```
-
-Hold the side button for 2 seconds until the green light comes on (download mode), then plug the Stick in and run the upload. Press the side button once afterwards to start it.
-
-The screen fonts are Noto Sans TC, rendered by `Firmware/tools/make_fonts.py`. Run it again after changing text in `Firmware/src/ui.cpp`.
+Choose the **Pill** scheme (Haze's working name) and run it on your iPhone.
 
 ## Project layout
 
 | Folder | What it is |
 |---|---|
-| `Firmware/` | StickS3 firmware (PlatformIO, pioarduino: Arduino 3 on ESP-IDF 5) |
-| `iOS/` | The Stick app |
-| `Keyboard/` | The Stick keyboard extension |
-| `Pill/` | Haze: the app, its keyboard and its Dynamic Island guide |
-| `KeyboardShared/`, `Shared/` | Code shared by the app, the keyboard and the protocol |
-| `macOS/` | StickSim, a Mac app that stands in for the Stick over Bluetooth |
-| `Tools/` | IPA packing |
+| `Pill/App/` | The welcome and the home page |
+| `Pill/Keyboard/` | The keyboard and its microphone |
+| `Pill/Guide/` | The way through Settings, in the Dynamic Island |
+| `Pill/Shared/` | The clouds, the live draft and the usage text |
+| `Pill/Words/` | The interface text, in 13 languages |
+| `Pill/Icon/` | The icon |
+| `KeyboardShared/` | Sign-in, transcription and tidying |
 
 ## Acknowledgements
 
-- [M5Stack](https://github.com/m5stack/M5_Hardware) for the StickS3 and its enclosure model (`iOS/Resources/Model`).
-- [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC) for the Stick's screen.
+- [Codex CLI](https://github.com/openai/codex), whose open source shows how the sign-in works.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The StickS3 model is MIT; Noto Sans TC is under the SIL Open Font License (`Firmware/fonts/OFL.txt`).
+MIT, see [LICENSE](LICENSE). The ChatGPT mark belongs to OpenAI and is not covered by it.

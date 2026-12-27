@@ -5,11 +5,12 @@ import Security
 /// background can still reach the key. Kept in an access group the app and
 /// the keyboard share, so the keyboard can rewrite text with the same key.
 enum Keychain {
+    /// Kept from before Haze had its own repo: a new name would sign everyone out.
     private static let service = "com.suko.stickdictation"
 
     /// From Info.plist (`$(AppIdentifierPrefix)` + bundle prefix). Missing when
     /// the build has no shared group, e.g. a re-signed sideload.
-    private static let group = Bundle.main.object(forInfoDictionaryKey: "StickKeychainGroup") as? String
+    private static let group = Bundle.main.object(forInfoDictionaryKey: "HazeKeychainGroup") as? String
 
     static func read(_ account: String) -> String? {
         if let group, let value = read(account, group: group) { return value }

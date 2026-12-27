@@ -88,7 +88,7 @@ struct Transcriber: Sendable {
     func transcribe(audio: Data, filename: String, trace: NetworkTrace? = nil) async throws -> String {
         guard !apiKey.isEmpty || !provider.needsKey else { throw Failure.missingKey(provider.name) }
 
-        let boundary = "stick-\(UUID().uuidString)"
+        let boundary = "haze-\(UUID().uuidString)"
         var request = URLRequest(url: provider.endpoint("audio/transcriptions"))
         request.httpMethod = "POST"
         // Turbo answers in well under a second; past this, retrying beats waiting.

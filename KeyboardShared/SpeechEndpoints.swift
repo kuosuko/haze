@@ -81,7 +81,7 @@ enum SpeechRoute {
     }
 
     struct NoEndpoint: LocalizedError {
-        var errorDescription: String? { String(localized: "還沒有可用的轉寫端點，到 Stick App 的設定加一個") }
+        var errorDescription: String? { String(localized: "還沒有可用的轉寫端點，到 Haze App 的設定加一個") }
     }
 
     /// Every endpoint failed. Names each one when there was more than one.

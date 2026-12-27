@@ -1,134 +1,157 @@
 <div align="center">
 
-<img src="iOS/Resources/stick-hero.png" width="160" alt="">
+<img src="docs/images/haze-banner.png" width="840" alt="Haze。你說，我打字。">
 
-# M5Stick Dictation
+**一顆按鈕的 iPhone 語音輸入鍵盤。** 按一下，說話，再按一下，文字直接打進目前的 App。<br>
+使用你現有的 ChatGPT 帳號，沒有帳號則用 Apple 聽寫。不需 API key，沒有伺服器，不另外收費。
 
-**按住按鍵說話，文字直接打進 iPhone 正在輸入的地方。** M5Stack StickS3 負責錄音，iPhone 負責轉寫，再由自己的鍵盤打出來。
-
-[![License: MIT](https://img.shields.io/badge/license-MIT-ecba40?style=flat-square)](LICENSE)
-[![iOS 26+](https://img.shields.io/badge/iOS-26%2B-000000?style=flat-square&logo=apple&logoColor=white)](#編譯-app)
-[![M5Stack StickS3](https://img.shields.io/badge/M5Stack-StickS3-0a5ceb?style=flat-square)](https://docs.m5stack.com/en/core/StickS3)
-[![ESP32-S3](https://img.shields.io/badge/ESP32--S3-pioarduino-555555?style=flat-square)](#燒錄-stick)
+[![授權：MIT](https://img.shields.io/badge/license-MIT-8fb4de?style=flat-square)](LICENSE)
+[![iOS 26+](https://img.shields.io/badge/iOS-26%2B-14263d?style=flat-square&logo=apple&logoColor=white)](#自行編譯)
+[![Swift 6](https://img.shields.io/badge/Swift-6-f05138?style=flat-square&logo=swift&logoColor=white)](#專案結構)
+[![13 種語言](https://img.shields.io/badge/%E4%BB%8B%E9%9D%A2-13%20%E7%A8%AE%E8%AA%9E%E8%A8%80-8fb4de?style=flat-square)](#常見問題)
+[![非官方](https://img.shields.io/badge/OpenAI-%E9%9D%9E%E5%AE%98%E6%96%B9-999999?style=flat-square)](#已知問題)
 
 [English](README.md) · [繁體中文](README.zh-TW.md)
 
+<img src="docs/images/haze-demo.gif" width="430" alt="示範：按一下雲，說一句話，上方顯示草稿，文字打進聊天室，再按一下整理，送出">
+
+<sub>由 App 的程式碼直接繪製，內容為示範句。</sub>
+
 </div>
 
-> [!IMPORTANT]
-> 需要一台 [M5Stack StickS3](https://docs.m5stack.com/zh_CN/core/StickS3)，以及轉寫服務（Groq 或 OpenAI）的 API key，或自架的轉寫伺服器。本專案與 M5Stack、Groq、OpenAI 無關。
+> [!WARNING]
+> **非官方專案。** Haze 是個人作品，並非由 OpenAI 或 Apple 製作、認可或支援。「ChatGPT」「OpenAI」為 OpenAI 的商標。
+>
+> ChatGPT 可以不登入。登入方式與 OpenAI 開源的 [Codex CLI](https://github.com/openai/codex) 相同，使用同一組未公開說明的介面，隨時可能失效；這樣使用也可能違反 [OpenAI 的使用條款](https://openai.com/policies/terms-of-use/)。請使用自己的帳號，風險自負。
 
-> [!TIP]
-> **只打英文？** 會有 Stick 鍵盤，是因為中文無法靠按鍵打出來，只能由手機上的鍵盤插入文字。英文可以逐鍵輸入，所以 Stick 也能當成藍牙鍵盤，直接打進任何 App，不必切換鍵盤。尚未實作，見[把 Stick 當成藍牙鍵盤](docs/ble-keyboard.md)（英文）。
+## 目前狀態
 
-## 現況
-
-| 部分 | 現況 |
+| 項目 | 狀態 |
 |---|---|
-| **Stick** | 按住說話，或點一下開始、再點一下送出。閒置 15 秒進入深度睡眠；按一下即醒，手機重新連上前已在錄音。螢幕跟隨手機語言，中文或英文 |
-| **iPhone App** | 配對、轉寫、整理、紀錄、Stick 設定。每天在 iPhone Duo（iOS 27）上使用 |
-| **Stick 鍵盤** | 把結果打進任何輸入框。改寫上一句：選一種風格，或按住 Stick 說要怎麼改（「短一點」「改成問句」），可復原。再插入上一句、常用資訊與顏文字 |
-| **Dreaming** | 每累積 10 段聽寫，由模型讀過，整理出一段對你的描述和一份給整理用的詞彙表，可在設定裡修改。有權限時用 Apple 的 Private Cloud Compute（iOS 27）；沒有時改用你的 OpenAI 或自架伺服器。不支援 Groq：免費額度不夠讀完一輪 |
-| **Haze** | 另一個 App，不需要 Stick：一顆按鈕的鍵盤，用自己的 ChatGPT 帳號登入。非官方專案，見 [Haze 說明](.github/README.zh-TW.md) |
-| **轉寫服務** | 日常使用 Groq。OpenAI 與相容 OpenAI API 的伺服器已支援，尚未實測 |
+| **用 ChatGPT 聽寫** | 可以使用。在一支 iPhone Duo（iOS 27）上用過 |
+| **用 Apple 聽寫，不登入** | 可以使用。在 iPhone 上用過 |
+| **整理與翻譯** | 兩種方式都已完成。譯文尚未經母語者檢查 |
+| **13 種介面語言** | 已完成。繁體中文以外由 AI 翻譯 |
+| **下載** | 尚未提供，需用 Xcode [自行編譯](#自行編譯) |
 
-## 快速開始
+## 為什麼做 Haze
 
-1. 燒錄 Stick（見[燒錄 Stick](#燒錄-stick)）。
-2. 安裝 App：用 Xcode 編譯（[編譯 App](#編譯-app)），或從 [Releases](../../releases) 側載 IPA（[不用 Xcode 安裝](#不用-xcode-安裝)）。
-3. 打開 App 和 Stick，在跳出的卡片上點「連線」。
-4. 在 App 的設定選擇轉寫服務，貼上 key。
-5. 加入鍵盤：設定 › 一般 › 鍵盤 › 鍵盤 › 新增鍵盤 › Stick，並打開「允許完整取用」。
-6. 按住 Stick 正面的按鍵說話。
+一句話夾雜中英文時，iPhone 內建的聽寫常聽錯；好用的語音輸入 App 要訂閱，或要自備 API key。ChatGPT 聽得準，很多人也早有帳號。Haze 把它放進只有一顆按鈕的鍵盤，全家人都能用。
+
+## 功能
+
+| 功能 | 說明 |
+|---|---|
+| **說話變文字** | 輸出你說的語言。說話時顯示 Apple 在手機上辨識的草稿，最後打進去的是 ChatGPT 的版本 |
+| **沒有帳號也能用** | 沒登入時由 Apple 在手機上轉成文字，錄音不離開手機。這時整理與翻譯需要支援 Apple Intelligence 的 iPhone |
+| **整理文字** | 去掉贅字、補上標點。可以只整理上一句，也可以每句自動整理。再按一下，改回原文 |
+| **翻譯** | 說一種語言，打出另一種，共 14 種可選 |
+| **換語氣** | 正式、文言文、中二病，或自己的。跟 Haze 說想要什麼樣子，它會寫好做法，先用那個語氣說一句給你聽，滿意再存。可以和翻譯一起用 |
+| **沒人說話，不送出** | 沒聽到說話的錄音不會上傳 |
+| **錄音不遺失** | 中斷或傳送失敗的錄音留在手機上，可以再試一次 |
+| **一律繁體** | 中文自動輸出繁體，沒有開關。手機本身設為簡體中文時除外 |
+| **剩餘額度** | 顯示 ChatGPT 方案還剩多少、何時恢復。與 Codex 的用量共用 |
+
+<img src="docs/images/haze-states.png" width="840" alt="鍵盤的三種狀態：改成中二病的語氣、同時選了語氣和語言、深色模式">
+
+## 開箱影片
+
+https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
+
+這段示範沒有登入 ChatGPT。
+
+## 開始使用
+
+App Store 沒有上架。先用 Xcode [自行編譯](#自行編譯)，打開 Haze，接著照畫面完成設定：
+
+<img src="docs/images/haze-setup.png" width="840" alt="四個設定頁面：麥克風、加入鍵盤、登入 ChatGPT、試說一句">
+
+1. **麥克風**：允許後說句話，雲會隨聲音升高。
+2. **鍵盤**：在「設定」打開 Haze 和「允許完整取用」，動態島會顯示步驟。
+3. **ChatGPT**：在 OpenAI 的網頁登入，完成後自動回到 Haze。也可以略過，改用 Apple 聽寫。
+4. **換你說**：按住 🌐 選 Haze，按一下雲，開始說話。
+
+網頁登入不了時，關掉它，Haze 會改給你一組代碼。用代碼登入，要先到 ChatGPT 的安全性設定開啟裝置代碼登入。
 
 ## 運作方式
 
 ```mermaid
 flowchart LR
-    stick["StickS3<br/>按住時錄音"] -- "Bluetooth LE<br/>ADPCM 聲音" --> app["iPhone 上的<br/>Stick App"]
-    app -- "上傳 AAC" --> stt["Groq / OpenAI /<br/>自架伺服器"]
-    stt -- "轉寫結果" --> app
-    app -- "整理（可關）" --> app
-    app -- "App Group" --> kb["Stick 鍵盤"]
-    kb -- "打字" --> field["正在輸入的<br/>文字框"]
+    mic["鍵盤的麥克風"] --> draft["Apple 語音辨識<br/>手機上的即時草稿"]
+    mic --> check{"有人說話？"}
+    draft --> check
+    check -- "沒有" --> drop["不送出"]
+    check -- "有，已登入" --> gpt["ChatGPT<br/>轉成文字"]
+    check -- "有，沒登入" --> apple["Apple 語音辨識<br/>在手機上轉成文字"]
+    apple --> tidy
+    gpt --> tidy["整理、翻譯或換語氣<br/>（可選）"]
+    tidy --> field["目前的文字欄位"]
 ```
 
-<img src="docs/images/app-home-zh.png" width="360" align="right" alt="iPhone Duo 上的 Stick App 首頁">
+- **鍵盤直接錄音**，不必跳到 App 再跳回來。
+- **兩邊一起聽**：Apple 的辨識即時，且只在手機上執行，負責顯示草稿、判斷有沒有人說話；ChatGPT 較準確，登入後由它負責最後的文字。
+- **上傳前剪掉頭尾的靜音**，單次錄音最長 5 分鐘。
+- **整理與翻譯**使用 Codex 提供的最小模型。結果偏離原意時，保留原文。
 
-- **Stick 錄音並即時傳送。** 16 kHz 的聲音壓成 IMA ADPCM，一邊說一邊經藍牙 LE 送出。詳見 [PROTOCOL.md](PROTOCOL.md)。
-- **兩次聽寫之間 Stick 會睡著。** 按鍵把它從深度睡眠叫醒，麥克風比藍牙先啟動。手機連回來之前，最多 120 秒的聲音暫存在 PSRAM，第一個字不會掉。
-- **iPhone 負責轉寫。** 先切掉靜音，把說話的部分轉成 AAC 再上傳。Whisper 不帶任何 prompt：帶了 prompt，靜音時會把 prompt 的內容吐回來。
-- **整理可開可關。** 由轉寫服務的聊天模型補標點、刪贅字、處理說錯重講，或改寫語氣。沒有 key、服務失敗或用量到上限時（Groq 免費額度很快就會用完），自動改由手機上的 Apple Intelligence 處理。
-- **鍵盤負責打字。** iOS 不讓背景中的 App 貼上，所以結果先放進 App Group，再由 Stick 鍵盤讀出、插入。
+## 你的聲音去了哪裡
 
-<br clear="right">
+- **錄音**：登入 ChatGPT 時，按下「完成」後從手機直接傳到 OpenAI。沒登入時，錄音不離開手機。即時草稿一律只留在手機上。
+- **密碼**：在 OpenAI 的網頁輸入，Haze 看不到。
+- **登入資料**：存在手機的鑰匙圈，只有 Haze App 和鍵盤讀得到。
+- **沒有第三方**：沒有自己的伺服器，不收集使用資料，不需註冊。
 
 ## 常見問題
 
-**支援哪一款 Stick？** M5Stack StickS3（ESP32-S3、ES8311 編解碼晶片）。舊款 StickC Plus 的麥克風和電源晶片不同，不支援。
+**一定要有 ChatGPT 嗎？** 不用。沒登入時由 Apple 在手機上聽寫，以手機設定的語言為準。ChatGPT 聽得更準，尤其是一句話夾雜兩種語言時。
 
-**App 在背景也能用嗎？** 可以。藍牙會喚醒 App 轉寫，鍵盤下次打開時打出結果；鍵盤開著時立刻打出。
+**需要 ChatGPT Plus 嗎？** 不用，免費帳號就可以，我自己用的也是免費的。要留意的是改寫的額度（整理、翻譯、換語氣都算），免費帳號每 30 天才恢復一次。
 
-**能用哪些轉寫服務？** Groq、OpenAI，或任何提供相容 OpenAI `/v1/audio/transcriptions` 的伺服器，例如 [whisper.cpp](https://github.com/ggml-org/whisper.cpp) 的 server 或 LocalAI。Key 只存在手機的鑰匙圈。
+**為什麼要「允許完整取用」？** 不開啟的話，iOS 不讓鍵盤使用網路、麥克風和鑰匙圈，無法聽寫。鍵盤只會送出你錄下的話。
 
-**鍵盤為什麼要「允許完整取用」？** 為了讀取和 App 共用的 App Group 裡的結果。鍵盤唯一會送出去的，是你要求改寫的那一句，送往你自己設定的整理服務。
+**可以說哪些語言？** ChatGPT 會自行判斷，一句話夾雜兩種語言也可以。即時草稿依手機的語言設定，Apple 的語音辨識支援時才會顯示。
 
-**電池能撐多久？** 目前的韌體還沒量過。Stick 閒置 15 秒進入深度睡眠，時間可在 App 裡調整。
+**介面有哪些語言？** 繁體中文、簡體中文、英文、日文、韓文、越南文、印尼文、泰文、西班牙文、法文、德文、義大利文、葡萄牙文。繁體中文以外由 AI 翻譯，歡迎指正。
+
+**可以打字嗎？** 不行，只有空格、刪除和換行。按住 🌐 可切回平常的鍵盤。
+
+**會上架 App Store 嗎？** 沒有計畫。Apple 要求鍵盤不開「允許完整取用」也能使用，App 使用的服務也須取得授權。
 
 ## 已知問題
 
-- 曾有一次 App 關掉一段時間後，要打開 App，手機才重新連上 Stick。
-- Stick 的英文畫面和側載的 IPA 尚未在實機上試過。
+- 只在一支 iPhone 上用過：iPhone Duo，iOS 27。最低支援版本設為 iOS 26，尚未試過。
+- iPhone Duo 內側螢幕的版面只在 Mac 上繪製檢查過，尚未在手機上確認。
+- Apple 聽寫常把「回」寫成「迴」，Haze 目前不會修正。
+- OpenAI 可能隨時更動介面。聽寫若突然全面失效，多半是這個原因。
 
-## 編譯 App
+## 自行編譯
 
-需要 Xcode 27 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+需要 Xcode 27、[XcodeGen](https://github.com/yonaskolb/XcodeGen)、Apple 開發者帳號，以及 iOS 26 以上的 iPhone。
 
 ```sh
-cp Config/Local.example.xcconfig Config/Local.xcconfig   # 填入自己的 Team ID 和 bundle 前綴
+git clone https://github.com/kuosuko/haze.git && cd haze
+cp Config/Local.example.xcconfig Config/Local.xcconfig   # 填入自己的 Team ID 與識別碼開頭
 xcodegen generate
-open StickDictation.xcodeproj
+open Haze.xcodeproj
 ```
 
-在 iPhone 上執行 `DuoDictate` scheme。App、鍵盤和兩者共用的 App Group，都依 `Local.xcconfig` 的 bundle 前綴命名。
-
-Dreaming 使用 Apple 的 Private Cloud Compute，App ID 需要 Apple 核准這項權限。沒有權限照樣能編譯和使用，Dreaming 改用你的 OpenAI 或自架伺服器；有權限的話，在 `Local.xcconfig` 加上 `STICK_APP_ENTITLEMENTS = iOS/Stick-PCC.entitlements`。
-
-## 不用 Xcode 安裝
-
-每個 release 附一份沒有簽章的 `Stick.ipa`。用 AltStore、SideStore 或 Sideloadly 安裝，這些工具會以你自己的 Apple ID 簽章。`Tools/build-ipa.sh` 產生的是同一份檔案。
-
-## 燒錄 Stick
-
-pioarduino 需要 Python 3.10–3.14，工具鏈佔幾 GB；`Firmware/tools/pio` 把它們放在 `~/.stickdictation-pio`（或 `STICK_PIO_ROOT` 指定的位置）。
-
-```sh
-uv venv --python 3.13 ~/.stickdictation-pio/cli
-uv pip install --python ~/.stickdictation-pio/cli/bin/python platformio
-cd Firmware && tools/pio run -t upload
-```
-
-長按側邊鍵 2 秒，綠燈亮起即進入下載模式，接上電腦再執行燒錄。完成後按一下側邊鍵開機。
-
-螢幕字型是 Noto Sans TC，由 `Firmware/tools/make_fonts.py` 產生。改了 `Firmware/src/ui.cpp` 的文字後要重新執行。
+選擇 **Pill** scheme（Haze 開發時的名稱），在 iPhone 上執行。
 
 ## 專案結構
 
 | 資料夾 | 內容 |
 |---|---|
-| `Firmware/` | StickS3 韌體（PlatformIO、pioarduino：ESP-IDF 5 上的 Arduino 3） |
-| `iOS/` | Stick App |
-| `Keyboard/` | Stick 鍵盤擴充 |
-| `Pill/` | Haze：App、鍵盤與動態島引導 |
-| `KeyboardShared/`、`Shared/` | App、鍵盤與通訊協定共用的程式碼 |
-| `macOS/` | StickSim：在 Mac 上透過藍牙模擬 Stick |
-| `Tools/` | 打包 IPA 的腳本 |
+| `Pill/App/` | 歡迎頁與首頁 |
+| `Pill/Keyboard/` | 鍵盤與麥克風 |
+| `Pill/Guide/` | 動態島上的設定步驟 |
+| `Pill/Shared/` | 雲、即時草稿、額度文字 |
+| `Pill/Words/` | 13 種語言的介面文字 |
+| `Pill/Icon/` | 圖示 |
+| `KeyboardShared/` | 登入、轉文字、整理 |
 
 ## 致謝
 
-- [M5Stack](https://github.com/m5stack/M5_Hardware)：StickS3 與外殼模型（`iOS/Resources/Model`）。
-- [Noto Sans TC](https://fonts.google.com/noto/specimen/Noto+Sans+TC)：Stick 螢幕字型。
+- [Codex CLI](https://github.com/openai/codex)：登入方式參考其開源程式碼。
 
 ## 授權
 
-MIT，見 [LICENSE](LICENSE)。StickS3 模型為 MIT；Noto Sans TC 採 SIL Open Font License（`Firmware/fonts/OFL.txt`）。
+MIT，見 [LICENSE](LICENSE)。ChatGPT 標誌屬於 OpenAI，不在此授權範圍內。

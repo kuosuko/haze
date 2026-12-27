@@ -27,7 +27,7 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
             """)
     }
 
-    /// A request spoken into the Stick about text already typed ("make it shorter").
+    /// A request spoken about text already typed ("make it shorter").
     static func spoken(_ request: String) -> PolishStyle {
         PolishStyle(id: "spoken", name: "", instructions: """
             The speaker wants this change to the text: \(request)
@@ -158,7 +158,7 @@ enum Polish {
     static func messages(transcript: String, style: PolishStyle, spellings: [String],
                          traditionalChinese: Bool, about: String? = nil) -> (system: String, user: String) {
         var system = """
-        You turn dictated speech into finished text for Stick, a voice keyboard.
+        You turn dictated speech into finished text for Haze, a voice keyboard.
 
         \(style.instructions)
 

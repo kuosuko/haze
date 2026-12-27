@@ -1,16 +1,14 @@
 import Foundation
 import notify
 
-/// Hand-off between the app (which may be woken in the background by the
-/// stick) and the keyboard extension. iOS won't let a background app write the
-/// pasteboard, so results land here and the keyboard inserts them.
+/// What the app and the keyboard extension tell each other, in their app group.
 enum SharedInbox {
     /// From Info.plist, named by the build's bundle prefix. A sideloaded copy
     /// re-signed by AltStore gets a new group, which AltStore lists first.
     static let groupID: String = {
         let info = Bundle.main.infoDictionary
         if let groups = info?["ALTAppGroups"] as? [String], let first = groups.first { return first }
-        return info?["StickAppGroup"] as? String ?? "group.com.example.stickdictation"
+        return info?["HazeAppGroup"] as? String ?? "group.com.example.haze.pill"
     }()
     static let changedNotification = groupID + ".inbox-changed"
     static let maxItems = 20
@@ -45,7 +43,7 @@ enum SharedInbox {
         var styleID: String?
     }
 
-    /// The keyboard is waiting to rewrite `text`; the next Stick recording is
+    /// The keyboard is waiting to rewrite `text`; the next recording is
     /// the request for how.
     struct RefineRequest: Codable, Equatable {
         let text: String

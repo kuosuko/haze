@@ -22,6 +22,10 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>$(HAZE_BUILD)</string>
+	<key>HazeAppGroup</key>
+	<string>group.$(BUNDLE_ID_PREFIX).pill</string>
+	<key>HazeKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>
@@ -42,9 +46,5 @@
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>按下按鈕時收音，把你說的話轉成文字。</string>
-	<key>StickAppGroup</key>
-	<string>group.$(BUNDLE_ID_PREFIX).pill</string>
-	<key>StickKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared</string>
 </dict>
 </plist>

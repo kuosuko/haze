@@ -8,7 +8,7 @@ enum ChatGPTSpeech {
     static func transcribe(_ audio: Data, filename: String, traditionalChinese: Bool,
                            timeout: TimeInterval, retriesOnce: Bool, trace: NetworkTrace?) async throws -> String {
         let (data, status) = try await ChatGPTAPI.signedIn { login in
-            let boundary = "stick-\(UUID().uuidString)"
+            let boundary = "haze-\(UUID().uuidString)"
             var request = ChatGPTAPI.request("transcribe", login, timeout: timeout)
             request.httpMethod = "POST"
             request.setValue("multipart/form-data; boundary=" + boundary, forHTTPHeaderField: "Content-Type")
