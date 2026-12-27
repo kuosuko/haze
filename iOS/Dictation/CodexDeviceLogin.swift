@@ -53,12 +53,18 @@ enum CodexDeviceLogin {
     /// Waits until the user has typed the code, then saves the sign-in.
     static func finish(_ code: Code) async throws {
         let grant = try await waitForGrant(code)
+        try await trade(grant.authorization_code, verifier: grant.code_verifier,
+                        redirect: ChatGPTLogin.issuer.appending(path: "deviceauth/callback").absoluteString)
+    }
+
+    /// The code OpenAI's page gave, for the sign-in itself, which is saved.
+    static func trade(_ code: String, verifier: String, redirect: String) async throws {
         let (data, status) = try await ChatGPTLogin.post("oauth/token", form: [
             "grant_type": "authorization_code",
             "client_id": ChatGPTLogin.clientID,
-            "code": grant.authorization_code,
-            "redirect_uri": ChatGPTLogin.issuer.appending(path: "deviceauth/callback").absoluteString,
-            "code_verifier": grant.code_verifier,
+            "code": code,
+            "redirect_uri": redirect,
+            "code_verifier": verifier,
         ])
         guard status == 200 else { throw Failure.http(status) }
         guard let response = try? JSONDecoder().decode(ChatGPTTokens.Response.self, from: data),

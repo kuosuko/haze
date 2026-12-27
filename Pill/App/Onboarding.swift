@@ -90,13 +90,21 @@ struct Onboarding: View {
             Text(String(localized: "測試用的模擬畫面。第一次安裝時，iOS 會在這裡詢問。"))
         }
         #endif
-        // Swiped away, it goes on waiting: the code stays on the page below.
-        .sheet(isPresented: $connect.showingPage) {
-            if case .waiting(let code) = connect.state {
-                SignInPage(code: code, connect: connect, hasKeyboard: setup.isKeyboardReady)
-                    .presentationDragIndicator(.visible)
-                    .presentationSizing(.page)
-            }
+        .onChange(of: scenePhase) { connect.sceneChanged(to: $1) }
+        // Swiped away, a code goes on waiting: it stays on the page below.
+        .sheet(isPresented: $connect.showingPage, onDismiss: connect.pageClosed) {
+            signInPage
+                .presentationDragIndicator(.visible)
+                .presentationSizing(.page)
+        }
+    }
+
+    @ViewBuilder
+    private var signInPage: some View {
+        switch connect.state {
+        case .browsing(let page): SignInPage(page: page, connect: connect, hasKeyboard: setup.isKeyboardReady)
+        case .waiting(let code): SignInPage(page: code.page, code: code, connect: connect, hasKeyboard: setup.isKeyboardReady)
+        case .idle, .starting, .failed: EmptyView()
         }
     }
 
@@ -314,7 +322,7 @@ struct Onboarding: View {
                     setup.isKeyboardReady ? String(localized: "登入 OpenAI 後，切到 Haze 鍵盤，\n按一下代碼就會貼上。")
                         : String(localized: "登入 OpenAI 後，在那一頁貼上。")
                 case .failed(let message): message
-                case .idle, .starting: String(localized: "你的帳號負責把聲音轉成文字。\n密碼只在 OpenAI 的網頁輸入。")
+                case .idle, .starting, .browsing: String(localized: "你的帳號負責把聲音轉成文字。\n密碼只在 OpenAI 的網頁輸入。")
                 }
             }
         case .keyboard: isDone ? String(localized: "之後在每個 App 都找得到我。") : String(localized: "在設定點「\(SettingsNames.current.keyboards)」，打開這兩個開關。")
@@ -328,7 +336,7 @@ struct Onboarding: View {
         switch page {
         case .welcome, .microphone, .home: EmptyView()
         case .account:
-            if case .waiting(let code) = connect.state, !isDone { CodeCard(code: code.userCode) { connect.copy(code) } renew: { renew() } }
+            if case .waiting(let code) = connect.state, !isDone { CodeCard(code: code.userCode) { connect.copy(code) } renew: { signIn(withCode: true) } }
         case .keyboard:
             SwitchesDemo(isDone: isDone)
         case .trial:
@@ -385,32 +393,36 @@ struct Onboarding: View {
     private var accountButton: some View {
         switch connect.state {
         case .idle, .failed:
-            Button { renew() } label: {
+            Button { signIn() } label: {
                 HStack(spacing: 10) {
                     Image(.chatGPTMark).resizable().frame(width: 22, height: 22)
                     Text(String(localized: "以 ChatGPT 登入"))
                 }
             }
             .buttonStyle(MainButton())
+            if connect.offersCode {
+                Button(String(localized: "登入不了？改用代碼")) { signIn(withCode: true) }.buttonStyle(QuietButton())
+            }
             Button(String(localized: "先不登入，用 Apple 聽寫"), action: skipAccount).buttonStyle(QuietButton())
-        case .starting:
+        case .starting, .browsing:
             Button {} label: { ProgressView().tint(.white) }
                 .buttonStyle(MainButton())
                 .disabled(true)
-                .accessibilityLabel(String(localized: "取得代碼中"))
+                .accessibilityLabel(String(localized: "登入中"))
         case .waiting(let code):
             Button(setup.isKeyboardReady ? String(localized: "前往登入") : String(localized: "複製代碼，前往登入")) { connect.openPage(for: code) }
                 .buttonStyle(MainButton())
         }
     }
 
-    private func renew() {
-        connect.start {
+    private func signIn(withCode: Bool = false) {
+        let onSignedIn = {
             #if DEBUG
             if setup.isRehearsal { return setup.rehearseSignIn() }
             #endif
             await setup.refresh()
         }
+        if withCode { connect.startWithCode(onSignedIn: onSignedIn) } else { connect.start(onSignedIn: onSignedIn) }
     }
 
     #if DEBUG

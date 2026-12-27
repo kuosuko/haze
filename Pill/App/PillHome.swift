@@ -6,7 +6,7 @@ struct PillHome: View {
     /// Goes through the welcome again; test builds only.
     var rehearse: (() -> Void)?
 
-    @State private var confirmingSignOut = false
+    @State private var showingSettings = false
     @State private var trial = ""
     @FocusState private var trying: Bool
     /// What the bar shows: it fills up on arrival.
@@ -24,7 +24,8 @@ struct PillHome: View {
             ScrollView {
                 VStack(spacing: 0) {
                     if !trying { Spacer(minLength: 20) }
-                    CloudBuddy(mood: trying ? .listening : setup.usage?.isLow() == true ? .calm : .happy, width: trying ? 84 : 132)
+                    TalkingCloud(mood: trying ? .listening : setup.usage?.isLow() == true ? .calm : .happy,
+                                 width: trying ? 84 : 132, isQuiet: trying) { showingSettings = true }
                         .padding(.top, trying ? 16 : 0)
                     if !trying {
                         remaining
@@ -40,10 +41,10 @@ struct PillHome: View {
                         .tint(CloudSea.ink)
                         .card()
                         .padding(.top, trying ? 20 : 0)
-                    if !trying { account.padding(.top, 8) }
+                    if !trying, setup.login == nil { signIn.padding(.top, 8) }
                 }
                 .padding(.horizontal, 24)
-                .padding(.bottom, 8)
+                .padding(.bottom, setup.login == nil ? 8 : 24)
                 .frame(maxWidth: 480)
                 .frame(maxWidth: .infinity, minHeight: trying ? nil : space.size.height)
                 .contentShape(Rectangle())
@@ -53,6 +54,7 @@ struct PillHome: View {
             .scrollDismissesKeyboard(.interactively)
         }
         .animation(.snappy, value: trying)
+        .sheet(isPresented: $showingSettings) { SettingsPage(setup: setup, rehearse: rehearse) }
         // The camera of a folded iPhone Duo sits beside the cloud, not the cards.
         .ignoresSafeArea(.container, edges: .horizontal)
         .foregroundStyle(CloudSea.ink)
@@ -120,50 +122,14 @@ struct PillHome: View {
             : String(localized: "\(window.name)額度・\(ChatGPTUsage.wait(until: window.resets))恢復")
     }
 
-    @ViewBuilder
-    private var account: some View {
-        if setup.login == nil { signIn } else { signedIn }
-    }
-
     private var signIn: some View {
-        VStack(spacing: 0) {
-            Button(action: setup.connect) {
-                HStack(spacing: 10) {
-                    Image(.chatGPTMark).resizable().frame(width: 22, height: 22)
-                    Text(String(localized: "以 ChatGPT 登入"))
-                }
-            }
-            .buttonStyle(MainButton())
-            .padding(.top, 8)
-            if let rehearse { Button(String(localized: "重看介紹（測試）"), action: rehearse).buttonStyle(QuietButton()) }
-        }
-    }
-
-    private var signedIn: some View {
-        HStack(spacing: 10) {
-            Image(.chatGPTMark).resizable().frame(width: 18, height: 18).accessibilityHidden(true)
-            Text(setup.login?.email ?? String(localized: "已登入 ChatGPT")).font(.system(size: 15)).lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: 0)
-            Menu {
-                if let rehearse {
-                    Button(String(localized: "重看介紹（測試）"), systemImage: "arrow.counterclockwise", action: rehearse)
-                }
-                Button(String(localized: "登出"), systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { confirmingSignOut = true }
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(String(localized: "帳號選項"))
-            .confirmationDialog(String(localized: "登出後，改用 Apple 聽寫。"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
-                Button(String(localized: "登出"), role: .destructive) { Task { await setup.signOut() } }
+        Button(action: setup.connect) {
+            HStack(spacing: 10) {
+                Image(.chatGPTMark).resizable().frame(width: 22, height: 22)
+                Text(String(localized: "以 ChatGPT 登入"))
             }
         }
-        .foregroundStyle(Color.haze)
-        .padding(.leading, 18)
-        .padding(.trailing, 6)
+        .buttonStyle(MainButton())
     }
 }
 

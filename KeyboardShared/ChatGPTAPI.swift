@@ -24,8 +24,12 @@ enum ChatGPTAPI {
         return second
     }
 
-    static func get(_ path: String, timeout: TimeInterval = 10) async throws -> (Data, Int) {
-        try await signedIn { try await data(for: request(path, $0, timeout: timeout)) }
+    static func get(_ path: String, query: [String: String] = [:], timeout: TimeInterval = 10) async throws -> (Data, Int) {
+        try await signedIn { login in
+            var request = request(path, login, timeout: timeout)
+            if !query.isEmpty { request.url?.append(queryItems: query.map { URLQueryItem(name: $0, value: $1) }) }
+            return try await data(for: request)
+        }
     }
 
     static func post(_ path: String, json: Data, timeout: TimeInterval) async throws -> (Data, Int) {

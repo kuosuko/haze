@@ -93,6 +93,7 @@ final class PillSetup {
         // Renewed here, days ahead, so the keyboard rarely has to.
         _ = try? await ChatGPTLogin.shared.tokens(ahead: ChatGPTLogin.early)
         await refreshUsage()
+        await CodexModels.refresh(ifOlderThan: 24 * 3600)
     }
 
     func refreshUsage() async {
@@ -177,6 +178,7 @@ final class PillSetup {
         isConnecting = false
         usage = nil
         ChatGPTUsage.forget()
+        CodexModels.forget()
         await ChatGPTLogin.shared.signOut()
     }
 

@@ -31,7 +31,11 @@ final class PillDictation {
     /// not every phone has.
     private(set) var canRewrite = true
     /// The language chosen, as far as there is something to translate with.
-    var target: Translation? { canRewrite ? translation : nil }
+    var target: Translation? { canRewrite ? language : nil }
+    /// The same for a way of writing.
+    var tone: WritingStyle? { canRewrite ? styles.first { $0.id == toneID } : nil }
+    /// The ways of writing set up in the app.
+    private(set) var styles = WritingStyle.saved
 
     /// The app is waiting for this sign-in code; until it has it, there is
     /// nothing to dictate with.
@@ -45,14 +49,14 @@ final class PillDictation {
         let spoken: String?
     }
 
-    /// Filler words out, punctuation in, without asking. Off, the words come
-    /// at once and as spoken, and tidying them is one more tap.
-    var tidies: Bool {
-        didSet { UserDefaults.standard.set(tidies, forKey: Self.tidiesKey) }
+    /// Another way of writing, another language, or both at once; nil leaves it
+    /// as spoken. Only tidied, `tidyID`, is a way of writing too: filler words
+    /// out, punctuation in.
+    var toneID: WritingStyle.ID? {
+        didSet { UserDefaults.standard.set(toneID, forKey: Self.toneKey) }
     }
-    /// The language typed; nil types the one spoken.
-    var translation: Translation? {
-        didSet { UserDefaults.standard.set(translation?.rawValue, forKey: Self.translationKey) }
+    var language: Translation? {
+        didSet { UserDefaults.standard.set(language?.rawValue, forKey: Self.languageKey) }
     }
 
     @ObservationIgnored weak var controller: UIInputViewController?
@@ -67,16 +71,22 @@ final class PillDictation {
     @ObservationIgnored private var clearNotice: Task<Void, Never>?
     @ObservationIgnored private let haptics = UIImpactFeedbackGenerator(style: .medium)
 
+    static let tidyID = PolishStyle.cleanID
+    /// It was a switch of its own until build 3.
     private static let tidiesKey = "pillTidies"
-    private static let translationKey = "pillTranslation"
+    private static let toneKey = "pillStyle"
+    private static let languageKey = "pillTranslation"
     /// iOS gives a keyboard little memory, and a recording takes several times its size.
     private static let longest: TimeInterval = 5 * 60
     /// The usage shown is looked up again when older than this.
     private static let usageAge: TimeInterval = 60
 
     init() {
-        tidies = UserDefaults.standard.object(forKey: Self.tidiesKey) as? Bool ?? false
-        translation = UserDefaults.standard.string(forKey: Self.translationKey).flatMap(Translation.init)
+        let defaults = UserDefaults.standard
+        toneID = defaults.string(forKey: Self.toneKey) ?? (defaults.bool(forKey: Self.tidiesKey) ? Self.tidyID : nil)
+        language = defaults.string(forKey: Self.languageKey).flatMap(Translation.init)
+        defaults.removeObject(forKey: Self.tidiesKey)
+        defaults.set(toneID, forKey: Self.toneKey)
         mic.onLevel = { [weak self] in self?.push($0) }
         mic.onLost = { [weak self] in self?.loseMicrophone() }
         mic.onChunk = { [draft, live] in
@@ -229,7 +239,7 @@ final class PillDictation {
     /// Who is there to write and rewrite. Signing in or out happens in the app.
     private func lookAround() {
         isSignedIn = ChatGPTLogin.saved != nil
-        canRewrite = isSignedIn || OnDeviceRewriter.ifAvailable() != nil
+        canRewrite = Rewriting.isPossible(signedIn: isSignedIn)
     }
 
     /// Transcribes, polishes and types `samples`. The draft goes once the text
@@ -270,6 +280,8 @@ final class PillDictation {
             // The words spoken, typed where others were asked for, need a word of why.
             if !result.polished { show(String(localized: "翻譯失敗，已輸入原文")) }
             guard target.isChinese || !result.polished else { return (result.text, spoken) }
+        } else if tone != nil, !result.polished {
+            show(String(localized: "改寫失敗，已輸入原文"))
         }
         return (writing.written(result.text), spoken)
     }
@@ -289,10 +301,8 @@ final class PillDictation {
                                                   timeout: 20, retriesOnce: true, trace: nil)
     }
 
-    /// Luna, then Apple Intelligence on the phone; `text` itself when neither can.
     private func rewrite(_ text: String, as style: PolishStyle) async -> (text: String, polished: Bool) {
-        let rewriters: [any TextRewriter] = (isSignedIn ? [LunaRewriter()] : []) + [OnDeviceRewriter.ifAvailable()].compactMap { $0 }
-        return await Polish.run(text, style: style, spellings: [], traditionalChinese: writing.writesTraditional, through: rewriters)
+        await Rewriting.run(text, as: style, signedIn: isSignedIn)
     }
 
     // MARK: Second thoughts
@@ -357,8 +367,10 @@ final class PillDictation {
     }
 
     private var style: PolishStyle {
+        if let tone { return .tone(tone.request, in: target?.target) }
+        let tidies = canRewrite && toneID == Self.tidyID
         if let target { return .translation(to: target.target, tidies: tidies) }
-        return .withID(tidies && canRewrite ? PolishStyle.cleanID : PolishStyle.asSpokenID)
+        return .withID(tidies ? PolishStyle.cleanID : PolishStyle.asSpokenID)
     }
 
     // MARK: Coming and going
@@ -368,6 +380,7 @@ final class PillDictation {
         usage = ChatGPTUsage.saved
         code = PendingCode.current
         hasTypedCode = false
+        loadStyles()
         // Not signed in is no news while signing in, and a recording can wait.
         guard code == nil else { return show(nil) }
         // Under a second is a tap on the pill, not something to save.
@@ -379,6 +392,12 @@ final class PillDictation {
             show(nil)
             Task { await refreshUsage() }
         }
+    }
+
+    /// They change in the app, and one that is in use may be gone.
+    private func loadStyles() {
+        styles = WritingStyle.saved
+        if toneID != Self.tidyID, !styles.contains(where: { $0.id == toneID }) { toneID = nil }
     }
 
     /// The keyboard went away: let go of the microphone. What was recorded

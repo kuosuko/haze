@@ -17,6 +17,7 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
     static let cleanID = "clean"
     static let customID = "custom"
     static let translationID = "translation"
+    static let toneID = "tone"
 
     /// The user's own words for how to rewrite.
     static func custom(_ request: String) -> PolishStyle {
@@ -42,6 +43,29 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
             \(tidies
                 ? "Leave out filler words and false starts; when the speaker corrects themselves, keep only the correction."
                 : "Translate everything that was said, repetitions and asides included.")
+            """)
+    }
+
+    /// The way the user described, in `language` or else the one spoken.
+    static func tone(_ request: String, in language: String? = nil) -> PolishStyle {
+        let tongue = if let language {
+            """
+            Write the result in natural, fluent \(language), whatever language was spoken and whatever language the \
+            request is in, with no word left in another language. Carry the way of speaking over: use what sounds like it to \
+            a native reader of \(language), and turn set phrases into ones that reader knows.
+            """
+        } else {
+            "Unless the request says otherwise, stay in the language that was spoken."
+        }
+        return PolishStyle(id: toneID, name: "", instructions: """
+            Rewrite the dictated text the way the user asked for here:
+            \(request)
+
+            Go all the way with it: the result should clearly read like that. It is still the speaker's own message, \
+            said by them to the same person: keep who, what, when and every fact, and add no new ones. \
+            \(tongue) Fix recognition mistakes. Leave out filler words and false starts.
+            When the speaker corrects themselves (不對, 我是說, 應該是, no wait, I mean), first work out what they ended up \
+            meaning, and write only that: neither the mistake nor the correcting may show.
             """)
     }
 
@@ -77,7 +101,9 @@ struct PolishStyle: Identifiable, Hashable, Sendable {
     }
 
     /// A translation can be longer than what was said.
-    var allowsExpansion: Bool { ["english", Self.customID, "spoken", Self.translationID].contains(id) }
+    var allowsExpansion: Bool { ["english", Self.customID, "spoken", Self.translationID, Self.toneID].contains(id) }
+    /// 你好 is short, and still worth changing when that was asked for.
+    var takesShortText: Bool { [Self.translationID, Self.toneID].contains(id) }
     /// Styles that may change the language: English, and the user's own requests.
     var mayTranslate: Bool { allowsExpansion }
 }
@@ -100,8 +126,7 @@ enum Polish {
     /// The same, through `rewriters` in turn until one gives a usable answer.
     static func run(_ transcript: String, style: PolishStyle, spellings: [String], traditionalChinese: Bool,
                     about: String? = nil, through rewriters: [any TextRewriter]) async -> (text: String, polished: Bool) {
-        // 你好 is short, and still worth translating.
-        guard style.rewritesText, transcript.count >= minimumLength || style.id == PolishStyle.translationID else { return (transcript, false) }
+        guard style.rewritesText, transcript.count >= minimumLength || style.takesShortText else { return (transcript, false) }
         let messages = messages(transcript: transcript, style: style, spellings: spellings,
                                 traditionalChinese: traditionalChinese, about: about)
         for rewriter in rewriters {

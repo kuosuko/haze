@@ -98,5 +98,6 @@ struct PillKeys {
     func space() { type(" ") }
     func enter() { type("\n") }
     func delete() { controller?.textDocumentProxy.deleteBackward() }
+    func dismiss() { controller?.dismissKeyboard() }
     func nextKeyboard() { controller?.advanceToNextInputMode() }
 }

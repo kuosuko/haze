@@ -19,6 +19,8 @@ settings:
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
     CURRENT_PROJECT_VERSION: "1"
+    # Haze's build number: one higher for every TestFlight upload.
+    HAZE_BUILD: "2"
 targets:
   DuoDictate:
     type: application
@@ -159,6 +161,7 @@ targets:
     info:
       path: Pill/App/Info.plist
       properties:
+        CFBundleVersion: $(HAZE_BUILD)
         CFBundleDisplayName: Haze
         StickAppGroup: group.$(BUNDLE_ID_PREFIX).pill
         StickKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared
@@ -184,6 +187,7 @@ targets:
     info:
       path: Pill/Guide/Info.plist
       properties:
+        CFBundleVersion: $(HAZE_BUILD)
         CFBundleDisplayName: Haze
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -214,6 +218,7 @@ targets:
     info:
       path: Pill/Keyboard/Info.plist
       properties:
+        CFBundleVersion: $(HAZE_BUILD)
         CFBundleDisplayName: Haze
         StickAppGroup: group.$(BUNDLE_ID_PREFIX).pill
         StickKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared

@@ -44,8 +44,9 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 |---|---|
 | **Types what you say** | In the language you speak. A draft from Apple's on-device transcriber appears while you talk; ChatGPT's version is what gets typed |
 | **Works without an account** | Not signed in, Apple's transcriber writes the text and nothing leaves the phone. Tidying and translating then need an iPhone with Apple Intelligence |
-| **Tidies** | Filler words out, punctuation in. One tap for the last sentence, or a switch for all of them. One more tap brings back what you said |
+| **Tidies** | Filler words out, punctuation in. One tap for the last sentence, or a style that does all of them. One more tap brings back what you said |
 | **Translates** | Speak one language, type another: 14 to choose from |
+| **Changes your style** | Formal, Classical Chinese, or like an anime hero with a dark power sealed inside. Tell Haze what you want to sound like; it words the instruction and shows you an example before you keep it. Works together with a translation |
 | **Keeps quiet** | Nothing is sent when nobody speaks |
 | **Loses nothing** | A recording that was cut off or failed to send stays on the phone, ready to try again |
 | **Writes Traditional Chinese** | Always, with no switch to find, unless the phone itself is set to Simplified |
@@ -65,14 +66,14 @@ https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
 
 There is no App Store version. [Build it](#build-it) with Xcode, open Haze, and it walks you through the rest:
 
-<img src="../docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, sign-in code, adding the keyboard, and a first try">
+<img src="../docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, signing in with a code, adding the keyboard, and a first try">
 
 1. **Microphone.** Allow it, say something, and the clouds rise with your voice.
-2. **ChatGPT.** Sign in on OpenAI's own page and enter the code Haze gives you. Once the keyboard is on, one tap types the code. Or skip this and use Apple Dictation.
+2. **ChatGPT.** Sign in on OpenAI's own page, which brings you back by itself. Or skip this and use Apple Dictation.
 3. **Keyboard.** Turn on Haze and **Allow Full Access** in Settings. A guide in the Dynamic Island shows the way.
 4. **Your turn.** Hold 🌐, choose Haze, tap the cloud and talk.
 
-If OpenAI's page won't take the code, turn on device code login in ChatGPT's security settings first.
+If the page gets you nowhere, close it and Haze offers a code to enter instead. That way needs device code login turned on in ChatGPT's security settings.
 
 ## How it works
 
@@ -85,7 +86,7 @@ flowchart LR
     check -- "yes, signed in" --> gpt["ChatGPT<br/>transcribes"]
     check -- "yes, no account" --> apple["Apple's transcriber<br/>on the phone"]
     apple --> tidy
-    gpt --> tidy["Tidy or translate<br/>(optional)"]
+    gpt --> tidy["Tidy, translate or restyle<br/>(optional)"]
     tidy --> field["The text field<br/>you are in"]
 ```
 

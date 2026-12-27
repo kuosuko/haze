@@ -51,13 +51,16 @@ struct PillKeyboardView: View {
         HStack {
             if model.phase == .idle {
                 if model.canRewrite {
-                    HStack(spacing: 14) {
-                        TidySwitch(isOn: $model.tidies)
-                        TranslationMenu(translation: $model.translation)
+                    HStack(spacing: 6) {
+                        ChoiceMenu(title: String(localized: "語氣"), none: String(localized: "照我說的"),
+                                   choices: [(PillDictation.tidyID, String(localized: "自動整理"))] + model.styles.map { ($0.id, $0.name) },
+                                   choice: $model.toneID)
+                        ChoiceMenu(title: String(localized: "翻譯"), none: String(localized: "不翻譯"),
+                                   choices: Translation.allCases.map { ($0, $0.name) }, choice: $model.language)
                     }
                     .lineLimit(1)
-                    .fixedSize()
-                    .padding(.leading, 4)
+                    // Two long names take the room the plan can spare.
+                    .layoutPriority(1)
                 }
                 Spacer(minLength: 8)
                 if !model.isSignedIn {
@@ -69,19 +72,14 @@ struct PillKeyboardView: View {
                         .minimumScaleFactor(0.8)
                         .padding(.trailing, 6)
                 } else if let usage = model.usage {
-                    UsageBadge(usage: usage)
+                    UsageRing(usage: usage)
                 }
+                RoundKey(label: String(localized: "收起鍵盤"), systemImage: "keyboard.chevron.compact.down", action: keys.dismiss)
+                    // Its edge, not its touch area, lines up with the keys below.
+                    .padding(.trailing, -4)
             } else {
-                Button(action: model.cancel) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .semibold))
-                        .frame(width: 36, height: 36)
-                        .background(Color.primary.opacity(0.08), in: Circle())
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(String(localized: "取消"))
+                RoundKey(label: String(localized: "取消"), systemImage: "xmark", action: model.cancel)
+                    .padding(.leading, -4)
                 // The end of it is what is being said now.
                 Text(model.live.text)
                     .font(.system(size: 15))
@@ -111,6 +109,7 @@ struct PillKeyboardView: View {
             // Words already typed are being tidied; the rest is new.
             if model.last != nil { String(localized: "整理中…") }
             else if let target = model.target { String(localized: "翻成\(target.name)…") }
+            else if let tone = model.tone { String(localized: "改成\(tone.name)…") }
             else { String(localized: "轉成文字…") }
         }
     }
@@ -140,6 +139,26 @@ struct PillKeyboardView: View {
         } else if model.phase == .idle, model.isSignedIn, let warning = model.usage?.warning() {
             Text(warning).foregroundStyle(.orange)
         }
+    }
+}
+
+/// At either end of the top row.
+private struct RoundKey: View {
+    let label: String
+    let systemImage: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 15, weight: .semibold))
+                .frame(width: 36, height: 36)
+                .background(Color.primary.opacity(0.08), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
 
@@ -219,105 +238,80 @@ private struct Pill: View {
     }
 }
 
-/// On or off, right where it is read.
-private struct TidySwitch: View {
-    @Binding var isOn: Bool
+/// One thing to choose, or to leave as spoken. While something is chosen it
+/// wears the pill's blue, so nobody is surprised by what comes out.
+private struct ChoiceMenu<Choice: Hashable>: View {
+    let title: String
+    /// The way back to nothing chosen.
+    let none: String
+    let choices: [(value: Choice, name: String)]
+    @Binding var choice: Choice?
 
-    var body: some View {
-        Toggle(String(localized: "自動整理"), isOn: $isOn)
-            .toggleStyle(SmallSwitch())
-            .sensoryFeedback(.selection, trigger: isOn)
-    }
-
-    private struct SmallSwitch: ToggleStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            Button { withAnimation(.snappy(duration: 0.2)) { configuration.isOn.toggle() } } label: {
-                HStack(spacing: 8) {
-                    Capsule()
-                        .fill(configuration.isOn ? AnyShapeStyle(Color(red: 0.27, green: 0.47, blue: 0.7)) : AnyShapeStyle(Color.primary.opacity(0.2)))
-                        .frame(width: 42, height: 25)
-                        .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                            Capsule().fill(.white).frame(width: 25, height: 19).padding(3)
-                        }
-                    configuration.label.foregroundStyle(configuration.isOn ? .primary : .secondary)
-                }
-                .font(.subheadline)
-                .frame(height: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
-
-/// Which language to type. While one is chosen it wears the pill's blue, so
-/// nobody is surprised by what comes out.
-private struct TranslationMenu: View {
-    @Binding var translation: Translation?
+    private var chosen: String? { choices.first { $0.value == choice }?.name }
 
     var body: some View {
         Menu {
-            Picker(String(localized: "翻譯"), selection: $translation) {
-                Text(String(localized: "不翻譯")).tag(Translation?.none)
-                ForEach(Translation.allCases) { Text($0.name).tag(Translation?.some($0)) }
+            Picker(title, selection: $choice) {
+                Text(none).tag(Choice?.none)
+                Section(title) {
+                    ForEach(choices, id: \.value) { Text($0.name).tag(Choice?.some($0.value)) }
+                }
             }
         } label: {
             HStack(spacing: 5) {
-                Text(translation.map { String(localized: "翻成\($0.name)") } ?? String(localized: "翻譯"))
-                Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).opacity(0.6)
+                Text(chosen ?? title).minimumScaleFactor(0.8)
+                // A name needs the room more, and its colour already sets it apart.
+                if chosen == nil { Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).opacity(0.6) }
             }
             .font(.subheadline)
-            .fontWeight(translation == nil ? .regular : .semibold)
-            .foregroundStyle(translation == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(CloudSea.ink))
-            .padding(.horizontal, 13)
+            .fontWeight(chosen == nil ? .regular : .semibold)
+            .foregroundStyle(chosen == nil ? AnyShapeStyle(.primary) : AnyShapeStyle(CloudSea.ink))
+            .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(translation == nil ? AnyShapeStyle(Color.primary.opacity(0.08)) : AnyShapeStyle(CloudSea.sky), in: Capsule())
+            .background(chosen == nil ? AnyShapeStyle(Color.primary.opacity(0.08)) : AnyShapeStyle(CloudSea.sky), in: Capsule())
             .frame(height: 44)
             .contentShape(Rectangle())
         }
         // Otherwise the label takes the accent colour, like a link.
         .buttonStyle(.plain)
         .menuOrder(.fixed)
-        .accessibilityLabel(translation.map { String(localized: "翻成\($0.name)") } ?? String(localized: "翻譯：關"))
+        .accessibilityLabel(title)
+        .accessibilityValue(chosen ?? none)
     }
 }
 
-/// How much of the ChatGPT plan is left, always in sight.
-private struct UsageBadge: View {
+/// How much of the ChatGPT plan is left, always in sight: a ring that empties.
+private struct UsageRing: View {
     let usage: ChatGPTUsage
+
+    private static let width: CGFloat = 3.5
 
     var body: some View {
         if let left = usage.remaining() {
-            // Beside a long language name, the number alone.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
-                    bar(left)
-                    Text("剩 \(left)%")
-                }
-                HStack(spacing: 6) {
-                    bar(left)
-                    Text(verbatim: "\(left)%")
-                }
-                Text(verbatim: "\(left)%")
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.1), lineWidth: Self.width)
+                Circle()
+                    .trim(from: 0, to: CGFloat(left) / 100)
+                    .stroke(usage.isLow() ? Color.orange : .ring, style: StrokeStyle(lineWidth: Self.width, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Text(verbatim: "\(left)")
+                    .font(.system(size: left == 100 ? 11 : 13, weight: .semibold, design: .rounded).monospacedDigit())
+                    .contentTransition(.numericText())
             }
-            .font(.subheadline.monospacedDigit())
-            .lineLimit(1)
-            .foregroundStyle(usage.isLow() ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
-            .padding(.trailing, 6)
+            .padding(Self.width / 2)
+            .frame(width: 36, height: 36)
+            .animation(.smooth, value: left)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(String(localized: "ChatGPT 額度剩 \(left)%"))
         }
     }
+}
 
-    private func bar(_ left: Int) -> some View {
-        Capsule()
-            .fill(.quaternary)
-            .frame(width: 40, height: 5)
-            .overlay(alignment: .leading) {
-                Capsule().fill(usage.isLow() ? Color.orange : .secondary)
-                    .frame(width: 40 * CGFloat(left) / 100)
-            }
-    }
+private extension Color {
+    /// The sky, deep enough to stand out on a light keyboard.
+    static let ring = Color(uiColor: UIColor {
+        $0.userInterfaceStyle == .dark ? UIColor(red: 0.75, green: 0.83, blue: 0.92, alpha: 1) : UIColor(red: 0.27, green: 0.47, blue: 0.7, alpha: 1)
+    })
 }
 
 /// Space, delete and return, to fix up what was dictated.
