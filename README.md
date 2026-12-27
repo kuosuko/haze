@@ -155,3 +155,5 @@ Choose the **Pill** scheme (Haze's working name) and run it on your iPhone.
 ## License
 
 MIT, see [LICENSE](LICENSE). The ChatGPT mark belongs to OpenAI and is not covered by it.
+
+<sub>Haze grew out of <a href="https://github.com/kuosuko/m5stick-dictation">M5Stick Dictation</a>.</sub>

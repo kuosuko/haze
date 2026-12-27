@@ -155,3 +155,5 @@ open Haze.xcodeproj
 ## 授權
 
 MIT，見 [LICENSE](LICENSE)。ChatGPT 標誌屬於 OpenAI，不在此授權範圍內。
+
+<sub>Haze 的前身是 <a href="https://github.com/kuosuko/m5stick-dictation">M5Stick Dictation</a>。</sub>
