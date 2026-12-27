@@ -15,6 +15,7 @@
 		04CB36D16F79DBBEA9607FA7 /* SpeechProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 969DD8B65FD611080B6255F3 /* SpeechProvider.swift */; };
 		0533CED0D5F64312A4F7BED9 /* KeyboardDefinition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26AED3B9ED7BC6431A41C036 /* KeyboardDefinition.swift */; };
 		05ED31100F0A197426C5388C /* ContactImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E5F7E232EFB02CE2442C80C /* ContactImport.swift */; };
+		073851F9B15C9F8D25ED0D47 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1C537DA729ECD0263FCD1DE /* PrivacyInfo.xcprivacy */; };
 		07DE0B1D4040F918A3966837 /* ChatGPTUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3799C708039F6E8FD47AD3E /* ChatGPTUsage.swift */; };
 		0879385E60F75F7FC033BC3F /* RecordingDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 584C771E845EFDDE4163554D /* RecordingDraft.swift */; };
 		08FE9247DD26103675C780FB /* HomePhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66EE6161F0A9B83058F7051F /* HomePhase.swift */; };
@@ -187,6 +188,7 @@
 		B4D4072C1191D3EF1846B173 /* SupportedLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96AE7F577EC630E5FAFC5001 /* SupportedLanguage.swift */; };
 		B583573EB0244D466535681E /* StickLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = C815265F9CD40257BB51EF27 /* StickLink.swift */; };
 		B7256CDA8556DE0B4BD78DEE /* GuideWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB6A723623619B6180007F40 /* GuideWidget.swift */; };
+		B7316C4AD36E136563397409 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = D1C537DA729ECD0263FCD1DE /* PrivacyInfo.xcprivacy */; };
 		B746DD5934CB29D8F6AF6732 /* StickModelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B667C31FAE47471A91CA7ED9 /* StickModelView.swift */; };
 		B7D4C06023DEB4DB7E51E95D /* PillDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6DA62836A88D222BE1BEF4C /* PillDictation.swift */; };
 		B8E6F0DA56C4C1B6C5ABA593 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A221A1DD1AABAAD185AFE4D /* KeyboardViewController.swift */; };
@@ -481,6 +483,7 @@
 		CEF62973194F8AF88F196FA8 /* Transcriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Transcriber.swift; sourceTree = "<group>"; };
 		CF8D072CF7400568E434BDB5 /* SupplementaryLexicon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupplementaryLexicon.swift; sourceTree = "<group>"; };
 		D11D87187D0A783A76F3F1B1 /* DeviceContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceContext.swift; sourceTree = "<group>"; };
+		D1C537DA729ECD0263FCD1DE /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		D66BD80BB0ED9A79C729440F /* KeyboardLayoutPreference.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLayoutPreference.swift; sourceTree = "<group>"; };
 		D6DA62836A88D222BE1BEF4C /* PillDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillDictation.swift; sourceTree = "<group>"; };
 		D9D981E11A535143A88B1002 /* en_frequency.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = en_frequency.json; sourceTree = "<group>"; };
@@ -731,6 +734,7 @@
 				030F65DEA675C93E067244AD /* LiveDraft.swift */,
 				8639D350B7199291AA1977DD /* PendingCode.swift */,
 				3378B7B5E85D703FC101F54A /* PillPress.swift */,
+				D1C537DA729ECD0263FCD1DE /* PrivacyInfo.xcprivacy */,
 				16430F08397809D28A3730C6 /* Spoken.swift */,
 				876A918EF13C6DC32CAE286F /* UsageText.swift */,
 			);
@@ -1268,6 +1272,7 @@
 				4800E093218B8B46C57B4C64 /* Cloud.xcassets in Resources */,
 				193265970ED799406189DFD1 /* InfoPlist.xcstrings in Resources */,
 				A611C829136C19ADC77F5E17 /* Localizable.xcstrings in Resources */,
+				B7316C4AD36E136563397409 /* PrivacyInfo.xcprivacy in Resources */,
 				39AA0B0866CF2D23D3DCB840 /* Silence.caf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1279,6 +1284,7 @@
 				343F34BC1858878ECF99AC5D /* Cloud.xcassets in Resources */,
 				5CA602944965BC92909B038D /* InfoPlist.xcstrings in Resources */,
 				CB7208C7940CF1908B0C7770 /* Localizable.xcstrings in Resources */,
+				073851F9B15C9F8D25ED0D47 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

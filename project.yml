@@ -164,6 +164,8 @@ targets:
         StickKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
+        # Only Apple's own https and keychain.
+        ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: 按下「Haze」鍵盤的按鈕時收音，把你說的話轉成文字。
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

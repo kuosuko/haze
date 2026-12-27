@@ -44,11 +44,19 @@ Run the `Pill` scheme. If OpenAI's page won't take the code, turn on device code
 
 | Folder | What it is |
 |---|---|
-| `App/` | The welcome and the home page |
-| `Keyboard/` | The keyboard |
-| `Guide/` | The way through Settings, in the Dynamic Island |
-| `Shared/` | The clouds, the live draft and the usage text |
-| `Words/` | The text, in 13 languages |
-| `Icon/` | Draws the icon and the character |
+| `Pill/App/` | The welcome and the home page |
+| `Pill/Keyboard/` | The keyboard |
+| `Pill/Guide/` | The way through Settings, in the Dynamic Island |
+| `Pill/Shared/` | The clouds, the live draft and the usage text |
+| `Pill/Words/` | The text, in 13 languages |
+| `Pill/Icon/` | Draws the icon and the character |
 
-The microphone, transcription and sign-in code is shared with Stick, in `../Keyboard`, `../KeyboardShared` and `../iOS/Dictation`.
+The microphone, transcription and sign-in code is shared with Stick, in `Keyboard/`, `KeyboardShared/` and `iOS/Dictation/`.
+
+## Stick
+
+Haze grew out of [M5Stick Dictation](../README.md), which records with an M5Stack StickS3 and brings its own typing keyboard. It lives in this repository too.
+
+## License
+
+MIT, see [LICENSE](../LICENSE). Third-party code is listed in [NOTICE.md](../Keyboard/Dictus/NOTICE.md).

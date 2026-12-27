@@ -39,3 +39,11 @@ open StickDictation.xcodeproj
 ```
 
 選擇 `Pill` scheme 執行。OpenAI 的網頁不接受代碼時，先到 ChatGPT 的安全性設定開啟裝置代碼登入。
+
+## Stick
+
+Haze 是從 [M5Stick Dictation](../README.zh-TW.md) 發展出來的，那是用 M5Stack StickS3 錄音、另有打字鍵盤的版本，程式碼也在這個專案裡。
+
+## 授權
+
+MIT，見 [LICENSE](../LICENSE)。第三方程式碼列在 [NOTICE.md](../Keyboard/Dictus/NOTICE.md)。
