@@ -226,7 +226,7 @@ struct Onboarding: View {
                 }
             }
             if page == .keyboard {
-                Keycap(width: layout.isShort ? 104 : 124)
+                Keycap(width: isCrowded(layout) ? 88 : layout.isShort ? 104 : 124)
                     .scaleEffect(y: isDone ? 0.88 : 1, anchor: .bottom)
                     .padding(.top, isDone ? 2 : 10)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -235,11 +235,17 @@ struct Onboarding: View {
         .hazy(tide.phase == .rising(.finale))
     }
 
+    /// Back from Settings with nothing done, a second button takes room, and a
+    /// folded iPhone Duo has none to spare.
+    private func isCrowded(_ layout: PageLayout) -> Bool {
+        layout.isShort && page == .keyboard && wentToSettings && !isDone
+    }
+
     private func buddyWidth(_ layout: PageLayout) -> CGFloat {
         switch page {
         case .welcome: layout.isShort ? 210 : 240
         case .microphone: 184
-        case .account, .keyboard: layout.isShort ? 96 : 116
+        case .account, .keyboard: isCrowded(layout) ? 84 : layout.isShort ? 96 : 116
         case .trial, .home: layout.isTight ? 72 : 100
         }
     }
