@@ -56,7 +56,7 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 
 ## Watch it being set up
 
-https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
+https://github.com/user-attachments/assets/ec5cb9f0-a799-40b0-acd8-533d39315b9c
 
 This demo is without a ChatGPT account.
 
