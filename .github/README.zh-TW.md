@@ -55,9 +55,9 @@
 
 ## 開箱影片
 
-<a href="../docs/haze-unboxing.mp4"><img src="../docs/images/haze-unboxing.jpg" width="430" alt="iPhone Duo 上的 Haze，說話時文字出現在鍵盤上。點按播放影片"></a>
+https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
 
-[播放影片](../docs/haze-unboxing.mp4)（84 秒）：從第一次打開到說出第一句話，全程不登入 ChatGPT。
+片長 84 秒，從第一次打開到說出第一句話，全程不登入 ChatGPT。
 
 <sub>在 Apple 的 iPhone Duo 模擬器上錄製。模擬器沒有語音辨識，由 Mac 上的 Apple 語音辨識代為聽寫。人聲與桌面為 AI 生成，事後加上；等待的時間已剪掉。</sub>
 

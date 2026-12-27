@@ -55,9 +55,9 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 
 ## Watch it being set up
 
-<a href="../docs/haze-unboxing.mp4"><img src="../docs/images/haze-unboxing.jpg" width="430" alt="Haze on an iPhone Duo, words appearing on the keyboard as they are spoken. Opens the video"></a>
+https://github.com/user-attachments/assets/54e1a925-5bb5-48c9-8d02-dad2c9a9f464
 
-[Play the video](../docs/haze-unboxing.mp4) (84 seconds, in Traditional Chinese): from the first tap on the icon to the first sentence, without a ChatGPT account.
+84 seconds, in Traditional Chinese, from the first tap on the icon to the first sentence, without a ChatGPT account.
 
 <sub>Recorded in Apple's iPhone Duo simulator. The simulator has no speech recognition, so a Mac running Apple's transcriber did the listening. The voice and the tabletop are AI-generated and were added afterwards, and waiting time is cut.</sub>
 
