@@ -29,7 +29,7 @@ It runs on the ChatGPT account you already have, or on Apple's dictation without
 | Part | State |
 |---|---|
 | **Dictation with ChatGPT** | Works. Used on one iPhone Duo with iOS 27 |
-| **Dictation with Apple, no account** | Works in the simulator, with a Mac doing the listening. Not yet tried on a phone |
+| **Dictation with Apple, no account** | Works. Used on an iPhone |
 | **Tidying and translating** | Built for both ways. The translations have not been checked by native speakers |
 | **Interface in 13 languages** | Done. All but Traditional Chinese translated by AI |
 | **Download** | None yet. [Build it](#build-it) with Xcode |
