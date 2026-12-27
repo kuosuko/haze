@@ -20,7 +20,7 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: YES
     CURRENT_PROJECT_VERSION: "1"
     # Haze's build number: one higher for every TestFlight upload.
-    HAZE_BUILD: "2"
+    HAZE_BUILD: "3"
 targets:
   DuoDictate:
     type: application
