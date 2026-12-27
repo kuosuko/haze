@@ -1,46 +1,119 @@
-# Haze
+<div align="center">
 
-[繁體中文](README.zh-TW.md)
+<img src="../docs/images/haze-banner-en.png" width="840" alt="Haze. You talk, I type.">
 
-**A dictation keyboard with one button.** Tap, talk, tap again, and the words are typed into whatever app you are in. Signing in to ChatGPT is the only setup.
+**A dictation keyboard for iPhone with one button.** Tap, talk, tap again: the words are in whatever app you are using.<br>
+It runs on the ChatGPT account you already have. No API key, no server, no subscription of its own.
 
-<img src="../docs/images/haze-keyboard-en.png" width="720" alt="The Haze keyboard: ready, and while recording with a live draft on top">
+[![License: MIT](https://img.shields.io/badge/license-MIT-8fb4de?style=flat-square)](../LICENSE)
+[![iOS 26+](https://img.shields.io/badge/iOS-26%2B-14263d?style=flat-square&logo=apple&logoColor=white)](#build-it)
+[![Swift 6](https://img.shields.io/badge/Swift-6-f05138?style=flat-square&logo=swift&logoColor=white)](#project-layout)
+[![13 languages](https://img.shields.io/badge/interface-13%20languages-8fb4de?style=flat-square)](#faq)
+[![Unofficial](https://img.shields.io/badge/OpenAI-unofficial-999999?style=flat-square)](#known-issues)
+
+[English](README.md) · [繁體中文](README.zh-TW.md)
+
+<img src="../docs/images/haze-demo-en.gif" width="430" alt="Demo: a tap on the cloud, a spoken sentence with a live draft, the text typed into a chat, tidied with one more tap, and sent">
+
+<sub>Drawn by the app's own code, with a sample sentence.</sub>
+
+</div>
 
 > [!WARNING]
-> **Unofficial.** Haze is a personal project. It is not made, endorsed or supported by OpenAI or Apple. "ChatGPT" and "OpenAI" are OpenAI's trademarks.
+> **Unofficial.** Haze is a personal project, not made, endorsed or supported by OpenAI or Apple. "ChatGPT" and "OpenAI" are OpenAI's trademarks.
 >
 > It signs in the way OpenAI's open-source [Codex CLI](https://github.com/openai/codex) does and talks to the same private endpoints. They are undocumented and can stop working any day, and using them this way may go against [OpenAI's terms](https://openai.com/policies/terms-of-use/). Use your own account, at your own risk.
 
+## Why
+
+The iPhone's own dictation often trips when a sentence mixes two languages, and the good dictation apps want a subscription or an API key. ChatGPT already hears speech very well, and many people already have an account. Haze puts it on a keyboard with a single button, simple enough for the whole family.
+
 ## What it does
 
-- **Types what you say**, in the language you speak. Chinese always comes out in Traditional characters, unless the phone itself is set to Simplified. A draft from Apple's on-device transcriber shows while you talk; ChatGPT's version is what gets typed.
-- **Sends nothing when nobody speaks.**
-- **Tidies on request.** Filler words out and punctuation in, for the last sentence or always, and back to the original with one tap.
-- **Translates** into 14 languages.
-- **Speaks 13 itself**: English, Traditional and Simplified Chinese, Japanese, Korean, Vietnamese, Indonesian, Thai, Spanish, French, German, Italian and Portuguese. Machine-translated, apart from Traditional Chinese; corrections welcome.
-- **Shows how much of your ChatGPT plan is left.** It is shared with your use of Codex.
+| | |
+|---|---|
+| **Types what you say** | In the language you speak. A draft from Apple's on-device transcriber appears while you talk; ChatGPT's version is what gets typed |
+| **Tidies** | Filler words out, punctuation in. One tap for the last sentence, or a switch for all of them. One more tap brings back what you said |
+| **Translates** | Speak one language, type another: 14 to choose from |
+| **Keeps quiet** | Nothing is sent when nobody speaks |
+| **Loses nothing** | A recording that was cut off or failed to send stays on the phone, ready to try again |
+| **Writes Traditional Chinese** | Always, with no switch to find, unless the phone itself is set to Simplified |
+| **Shows what's left** | How much of your ChatGPT plan remains, and when it resets. It is shared with your use of Codex |
 
-## Where your words go
+<img src="../docs/images/haze-states-en.png" width="840" alt="Three states of the keyboard: translating into Vietnamese, going back to the original words, and dark mode">
 
-- A recording goes to OpenAI when you finish it. The draft never leaves the phone.
-- The sign-in is in the phone's keychain, shared only between the app and its keyboard. Your password is typed on OpenAI's own page; Haze never sees it.
-- There is no server of ours, no analytics and no account with us.
+## Quick start
 
-The keyboard needs **Allow Full Access** for the network, the microphone and the sign-in.
+There is no App Store version. [Build it](#build-it) with Xcode, open Haze, and it walks you through the rest:
 
-## Build
+<img src="../docs/images/haze-setup-en.png" width="840" alt="The four setup pages: microphone, sign-in code, adding the keyboard, and a first try">
 
-Needs Xcode 27, [XcodeGen](https://github.com/yonaskolb/XcodeGen) and an iPhone with iOS 26 or later. From the top of the repository:
+1. **Microphone.** Allow it, say something, and the clouds rise with your voice.
+2. **ChatGPT.** Sign in on OpenAI's own page and enter the code Haze gives you. Once the keyboard is on, one tap types the code.
+3. **Keyboard.** Turn on Haze and **Allow Full Access** in Settings. A guide in the Dynamic Island shows the way.
+4. **Your turn.** Hold 🌐, choose Haze, tap the cloud and talk.
+
+If OpenAI's page won't take the code, turn on device code login in ChatGPT's security settings first.
+
+## How it works
+
+```mermaid
+flowchart LR
+    mic["Microphone<br/>in the keyboard"] --> draft["Apple's transcriber<br/>live draft, on the phone"]
+    mic --> check{"Any speech?"}
+    draft --> check
+    check -- "no" --> drop["Nothing is sent"]
+    check -- "yes" --> gpt["ChatGPT<br/>transcribes"]
+    gpt --> tidy["Tidy or translate<br/>(optional)"]
+    tidy --> field["The text field<br/>you are in"]
+```
+
+- **The keyboard records by itself.** No jumping to the app and back.
+- **Two listeners.** Apple's transcriber is instant and private, so it draws the draft and decides whether anyone spoke. ChatGPT is more accurate, so it writes the text.
+- **Silence is cut** from both ends before anything is uploaded, and one recording lasts up to five minutes.
+- **Tidying and translating** use the smallest model Codex offers. If its answer drifts from what you said, the original stays.
+
+## Your words, and where they go
+
+- **Recordings** go from your phone straight to OpenAI when you tap Done. The live draft never leaves the phone.
+- **Your password** is typed on OpenAI's page. Haze never sees it.
+- **The sign-in** is kept in the phone's keychain, shared only between the app and its keyboard.
+- **No one else is involved.** No server of ours, no analytics, no account with us.
+
+## FAQ
+
+**Do I need ChatGPT Plus?** Haze has been used with one account so far. A free account may work, but has not been tried.
+
+**Why does it need Full Access?** Without it, iOS gives a keyboard no network, no microphone and no keychain, which is everything dictation needs. The keyboard only sends what you record.
+
+**Which languages can I speak?** ChatGPT works out the language by itself, including two in one sentence. The live draft follows your phone's languages and appears where Apple's transcriber supports them.
+
+**Which languages is the app in?** English, Traditional and Simplified Chinese, Japanese, Korean, Vietnamese, Indonesian, Thai, Spanish, French, German, Italian and Portuguese. All but Traditional Chinese were translated by AI. Corrections are welcome.
+
+**Can I type letters on it?** No. It has space, delete and return. Hold 🌐 for your usual keyboard.
+
+**Will it be on the App Store?** Not planned. Apple expects a keyboard to work without Full Access and an app to have permission for the services it uses.
+
+## Known issues
+
+- It has only run on one iPhone, an iPhone Duo with iOS 27. iOS 26 is the build target but has not been tried.
+- The layout for the Duo's inner screen has been drawn and checked on a Mac, not on the phone.
+- OpenAI can change the endpoints without notice. When dictation stops working for everyone, that is the likely reason.
+
+## Build it
+
+You need Xcode 27, [XcodeGen](https://github.com/yonaskolb/XcodeGen), an Apple developer account and an iPhone with iOS 26 or later.
 
 ```sh
+git clone https://github.com/kuosuko/haze.git && cd haze
 cp Config/Local.example.xcconfig Config/Local.xcconfig   # your team ID and bundle prefix
 xcodegen generate
 open StickDictation.xcodeproj
 ```
 
-Run the `Pill` scheme. If OpenAI's page won't take the code, turn on device code login in ChatGPT's security settings first.
+Choose the **Pill** scheme (Haze's working name) and run it on your iPhone.
 
-## Layout
+## Project layout
 
 | Folder | What it is |
 |---|---|
@@ -48,15 +121,18 @@ Run the `Pill` scheme. If OpenAI's page won't take the code, turn on device code
 | `Pill/Keyboard/` | The keyboard |
 | `Pill/Guide/` | The way through Settings, in the Dynamic Island |
 | `Pill/Shared/` | The clouds, the live draft and the usage text |
-| `Pill/Words/` | The text, in 13 languages |
-| `Pill/Icon/` | Draws the icon and the character |
+| `Pill/Words/` | The interface text, in 13 languages |
+| `Pill/Icon/` | A Python script that draws the icon and the cloud, dot by dot |
+| `KeyboardShared/`, `iOS/Dictation/` | Sign-in, transcription and tidying |
+| `Keyboard/` | The microphone, and the Stick keyboard |
 
-The microphone, transcription and sign-in code is shared with Stick, in `Keyboard/`, `KeyboardShared/` and `iOS/Dictation/`.
+**Haze's older sibling lives here too.** [M5Stick Dictation](../README.md) records with an M5Stack StickS3 in your hand and has a full typing keyboard.
 
-## Stick
+## Acknowledgements
 
-Haze grew out of [M5Stick Dictation](../README.md), which records with an M5Stack StickS3 and brings its own typing keyboard. It lives in this repository too.
+- [Codex CLI](https://github.com/openai/codex), whose open source shows how the sign-in works.
+- [Dictus](https://github.com/getdictus/dictus-ios), [giellakbd-ios](https://github.com/divvun/giellakbd-ios) and [FlorisBoard](https://github.com/florisboard/florisboard), behind the Stick keyboard. See [NOTICE.md](../Keyboard/Dictus/NOTICE.md).
 
 ## License
 
-MIT, see [LICENSE](../LICENSE). Third-party code is listed in [NOTICE.md](../Keyboard/Dictus/NOTICE.md).
+MIT, see [LICENSE](../LICENSE). Third-party code keeps its own license. The ChatGPT mark belongs to OpenAI and is not covered by it.
