@@ -21,6 +21,11 @@ final class PillSetup {
     private(set) var keyboardUsed = false
     private(set) var usage = ChatGPTUsage.saved
     private(set) var usageFailure: String?
+    /// The user's own server for turning speech into text, switched on or not.
+    var endpoint = SpeechEndpoint.saved {
+        didSet { SpeechEndpoint.save(endpoint) }
+    }
+    var usesEndpoint: Bool { endpoint?.isUsable == true }
     /// How far the welcome has come; kept, so leaving for Settings loses nothing.
     private var reached = Page(rawValue: UserDefaults.standard.integer(forKey: pageKey)) ?? .welcome {
         didSet { if !isRehearsal { UserDefaults.standard.set(reached.rawValue, forKey: Self.pageKey) } }

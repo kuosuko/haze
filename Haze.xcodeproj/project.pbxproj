@@ -40,6 +40,7 @@
 		4AE30344D9B215A75AC7FA5D /* Tide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37693AAC1DB986F2FDA05429 /* Tide.swift */; };
 		4EBDD1A3707A8D70614A7CC0 /* Silence.caf in Resources */ = {isa = PBXBuildFile; fileRef = C275596FF70AC4C2153CDB1A /* Silence.caf */; };
 		515B50B76D84182A418FFFCA /* ChatGPTUsage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A3B0F01D2EC1112FFD606E /* ChatGPTUsage.swift */; };
+		519A3A32AC97636AE67E07EF /* EndpointEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93880F347DA9BA126431420D /* EndpointEditor.swift */; };
 		5471A057326CF0D7BBC35597 /* Polish.swift in Sources */ = {isa = PBXBuildFile; fileRef = 784CEA25D80A830836153D92 /* Polish.swift */; };
 		56C0DC9C8C04595E5009682B /* ChatGPTSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8705FF0DFF4D65B425B90A9C /* ChatGPTSpeech.swift */; };
 		575E032EE8C68F4164878346 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DCEB685235D76006F01D5E19 /* Localizable.xcstrings */; };
@@ -63,6 +64,7 @@
 		98D428E78C0ED0E54793BAF5 /* ChatGPTLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58B929755515EAF27C9F940B /* ChatGPTLogin.swift */; };
 		9AFC9CDDFABBDB0B9AC04857 /* CodexRewriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = C64F224C67068D6893E3E76B /* CodexRewriter.swift */; };
 		9BEA6677484A239EB5F3B3B7 /* CodexModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 436BA62FD31918C81F2EF739 /* CodexModels.swift */; };
+		9F171C841F4713947F308B8B /* CustomEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC165B51A53950FE0AC2749F /* CustomEndpoint.swift */; };
 		9FB5BFC62FA76FC7B70ECD1B /* Transcriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44A1CC309A768960DEF2A56D /* Transcriber.swift */; };
 		A39002C2D0C8808056176328 /* CloudSea.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98D4FDFBD1C4C6F448F0CB8F /* CloudSea.swift */; };
 		A39C7923E7DE5B974F310395 /* CodexBrowserLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11A4CF029E5173F6E420FA0F /* CodexBrowserLogin.swift */; };
@@ -77,6 +79,7 @@
 		BD8967A7A593EA39A132B4B3 /* Rewriting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9447FB2C396ECD7E8D4904F /* Rewriting.swift */; };
 		C0BACF7A8931403D7E089F12 /* PillPress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39008545637488A2BF4637D3 /* PillPress.swift */; };
 		C1D5A13287CADF7DF5E9DD8C /* SettingsGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B7FDDA4AAFB8F79D19ECD6 /* SettingsGuide.swift */; };
+		C4F4E0A3E96146A7473C6D3F /* CustomEndpoint.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC165B51A53950FE0AC2749F /* CustomEndpoint.swift */; };
 		C5C68A2F78C00E476928B451 /* PillDictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7DECA9FDA8B96E2AB9FA34E /* PillDictation.swift */; };
 		CC60568579B400DA78A035CC /* StyleEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75C54C9C241D04B587801846 /* StyleEditor.swift */; };
 		CE1660929B33413F17A264EB /* PillPress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39008545637488A2BF4637D3 /* PillPress.swift */; };
@@ -182,12 +185,14 @@
 		8FD596380C0DD4C12CA528A6 /* Pill.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Pill.entitlements; sourceTree = "<group>"; };
 		90659BE7187EA231630290A5 /* LiveDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveDraft.swift; sourceTree = "<group>"; };
 		934B7C60ADBA026FA1D57A09 /* SettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPage.swift; sourceTree = "<group>"; };
+		93880F347DA9BA126431420D /* EndpointEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndpointEditor.swift; sourceTree = "<group>"; };
 		98D4FDFBD1C4C6F448F0CB8F /* CloudSea.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSea.swift; sourceTree = "<group>"; };
 		A62FA07658E63FF9E5397EF4 /* PillApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillApp.swift; sourceTree = "<group>"; };
 		AEB82FBB0B18EB89A50193A4 /* ChatGPTConnect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatGPTConnect.swift; sourceTree = "<group>"; };
 		AEC7E70FF756978A465836D9 /* Look.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Look.swift; sourceTree = "<group>"; };
 		B728B1EA8699CBD97B3219FF /* TalkingCloud.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TalkingCloud.swift; sourceTree = "<group>"; };
 		B7DECA9FDA8B96E2AB9FA34E /* PillDictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillDictation.swift; sourceTree = "<group>"; };
+		BC165B51A53950FE0AC2749F /* CustomEndpoint.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomEndpoint.swift; sourceTree = "<group>"; };
 		BE30D953175A4CED91DB6C9F /* ChatGPTAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatGPTAPI.swift; sourceTree = "<group>"; };
 		C275596FF70AC4C2153CDB1A /* Silence.caf */ = {isa = PBXFileReference; path = Silence.caf; sourceTree = "<group>"; };
 		C2C3A61D37FC5D91FA5C5281 /* PillHome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillHome.swift; sourceTree = "<group>"; };
@@ -295,6 +300,7 @@
 				15A3B0F01D2EC1112FFD606E /* ChatGPTUsage.swift */,
 				436BA62FD31918C81F2EF739 /* CodexModels.swift */,
 				C64F224C67068D6893E3E76B /* CodexRewriter.swift */,
+				BC165B51A53950FE0AC2749F /* CustomEndpoint.swift */,
 				DE52F3E1C0D077D4B4522D1D /* DictationTools.swift */,
 				07C27F2290BCCDA3D2EA8067 /* Keychain.swift */,
 				784CEA25D80A830836153D92 /* Polish.swift */,
@@ -326,6 +332,7 @@
 				7AC3F323E72C65641E2CF144 /* CloudBar.swift */,
 				11A4CF029E5173F6E420FA0F /* CodexBrowserLogin.swift */,
 				27306176DA04F0AA022B7C7F /* CodexDeviceLogin.swift */,
+				93880F347DA9BA126431420D /* EndpointEditor.swift */,
 				8EA0A3D24C32B3B4BA111E4D /* Info.plist */,
 				AEC7E70FF756978A465836D9 /* Look.swift */,
 				128E11108FB41D9A9B568092 /* Onboarding.swift */,
@@ -547,7 +554,9 @@
 				0B31C2E53D785ED8D097F292 /* CodexDeviceLogin.swift in Sources */,
 				9BEA6677484A239EB5F3B3B7 /* CodexModels.swift in Sources */,
 				9AFC9CDDFABBDB0B9AC04857 /* CodexRewriter.swift in Sources */,
+				9F171C841F4713947F308B8B /* CustomEndpoint.swift in Sources */,
 				A86FDCE3B99ACBDDFACAB1C1 /* DictationTools.swift in Sources */,
+				519A3A32AC97636AE67E07EF /* EndpointEditor.swift in Sources */,
 				8A990211DE479FBD2E2047F0 /* Keychain.swift in Sources */,
 				7650D49522FAC5484E903878 /* LiveDraft.swift in Sources */,
 				0DC30D58485C3561DD53EFB6 /* Look.swift in Sources */,
@@ -596,6 +605,7 @@
 				863B7E9081E1228C6E90E9CC /* CodeKeys.swift in Sources */,
 				B8A8A707A48256553879270D /* CodexModels.swift in Sources */,
 				298612571B8D63611552C4D9 /* CodexRewriter.swift in Sources */,
+				C4F4E0A3E96146A7473C6D3F /* CustomEndpoint.swift in Sources */,
 				B6CCEBE263B2437FEB04C400 /* DictationTools.swift in Sources */,
 				6C10D3693243D6D2CA4CE403 /* Keychain.swift in Sources */,
 				68C896564E422EE5CBB4C364 /* LiveDraft.swift in Sources */,

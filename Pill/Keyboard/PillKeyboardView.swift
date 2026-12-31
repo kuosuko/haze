@@ -63,9 +63,9 @@ struct PillKeyboardView: View {
                     .layoutPriority(1)
                 }
                 Spacer(minLength: 8)
-                if !model.isSignedIn {
+                if let name = writerName {
                     // Who is writing, where the plan would be.
-                    Text(String(localized: "Apple 聽寫"))
+                    Text(name)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -97,6 +97,15 @@ struct PillKeyboardView: View {
                         .padding(.trailing, 6)
                 }
             }
+        }
+    }
+
+    /// nil for ChatGPT, which shows its plan instead.
+    private var writerName: String? {
+        switch model.writer {
+        case .endpoint: String(localized: "自訂端點")
+        case .apple: String(localized: "Apple 聽寫")
+        case .chatGPT: nil
         }
     }
 
@@ -136,7 +145,7 @@ struct PillKeyboardView: View {
             } else if model.canRewrite {
                 FollowUp(title: String(localized: "整理剛才這段"), systemImage: "text.badge.checkmark", action: model.tidyLast)
             }
-        } else if model.phase == .idle, model.isSignedIn, let warning = model.usage?.warning() {
+        } else if model.phase == .idle, model.writer == .chatGPT, let warning = model.usage?.warning() {
             Text(warning).foregroundStyle(.orange)
         }
     }

@@ -82,6 +82,88 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "localizations" : {
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂端點在區域網路上時，把錄音傳過去轉成文字。"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sends recordings to your custom endpoint when it is on your local network, to turn them into text."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义端点在局域网上时，把录音传过去转成文字。"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタムエンドポイントがローカルネットワークにあるとき、録音を送って文字にします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용자 지정 엔드포인트가 로컬 네트워크에 있을 때 녹음을 보내 글자로 바꿉니다."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi bản ghi âm đến endpoint tùy chỉnh trong mạng nội bộ để chuyển thành chữ."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengirim rekaman ke endpoint khusus di jaringan lokal untuk diubah jadi teks."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งเสียงที่บันทึกไปยังเอนด์พอยต์กำหนดเองในเครือข่ายภายในเพื่อแปลงเป็นข้อความ"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía las grabaciones a tu endpoint propio en la red local para pasarlas a texto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie les enregistrements à votre endpoint personnalisé sur le réseau local pour les transcrire."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet Aufnahmen an deinen eigenen Endpunkt im lokalen Netzwerk, um sie in Text umzuwandeln."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia le registrazioni al tuo endpoint personalizzato nella rete locale per trascriverle."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia as gravações ao seu endpoint próprio na rede local para transformá-las em texto."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

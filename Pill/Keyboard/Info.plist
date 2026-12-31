@@ -26,6 +26,11 @@
 	<string>group.$(BUNDLE_ID_PREFIX).pill</string>
 	<key>HazeKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>
@@ -44,6 +49,8 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).PillKeyboardViewController</string>
 	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>自訂端點在區域網路上時，把錄音傳過去轉成文字。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>按下按鈕時收音，把你說的話轉成文字。</string>
 </dict>

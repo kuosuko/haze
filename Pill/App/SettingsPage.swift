@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The ways of writing the keyboard offers, the model that does it, and the ChatGPT account.
+/// The ways of writing the keyboard offers, the model that does it, who turns
+/// speech into text, and the ChatGPT account.
 struct SettingsPage: View {
     let setup: PillSetup
     /// Goes through the welcome again; test builds only.
@@ -8,7 +9,7 @@ struct SettingsPage: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var styles = WritingStyle.saved
-    @State private var path: [WritingStyle] = []
+    @State private var path = NavigationPath()
     @State private var confirmingSignOut = false
     @State private var models = CodexModels.offered
     @State private var model = CodexModels.chosen
@@ -23,6 +24,7 @@ struct SettingsPage: View {
                 stylesSection
                 if !ideas.isEmpty { ideasSection }
                 if setup.login != nil, !models.isEmpty { modelSection }
+                endpointSection
                 accountSection
             }
             .scrollContentBackground(.hidden)
@@ -38,6 +40,9 @@ struct SettingsPage: View {
                 // Nobody is waiting to type here, so Luna gets more time.
                 StyleEditor(studio: StyleStudio(style: style, rewriters: Rewriting.rewriters(signedIn: setup.login != nil, timeout: 20)),
                             isNew: !styles.contains { $0.id == style.id }, save: save, delete: delete)
+            }
+            .navigationDestination(for: EndpointPage.self) { _ in
+                EndpointEditor(saved: setup.endpoint) { setup.endpoint = $0 }
             }
         }
         .foregroundStyle(CloudSea.ink)
@@ -59,7 +64,7 @@ struct SettingsPage: View {
             }
             .onMove { styles.move(fromOffsets: $0, toOffset: $1) }
             .onDelete { styles.remove(atOffsets: $0) }
-            Button { path.append(.new()) } label: {
+            Button { path.append(WritingStyle.new()) } label: {
                 Label(String(localized: "跟 Haze 說一個新的"), systemImage: "plus")
                     .font(.system(size: 17, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
@@ -111,6 +116,35 @@ struct SettingsPage: View {
         .listRowBackground(Color.white.opacity(0.62))
     }
 
+    private struct EndpointPage: Hashable {}
+
+    private var endpointSection: some View {
+        Section {
+            NavigationLink(value: EndpointPage()) {
+                if let endpoint = setup.endpoint {
+                    Text(endpoint.displayName).lineLimit(1).truncationMode(.middle)
+                } else {
+                    Text(String(localized: "加入自訂端點"))
+                }
+            }
+            .fontWeight(.semibold)
+            if setup.endpoint != nil {
+                Toggle(String(localized: "用它轉成文字"), isOn: usesEndpoint).tint(CloudSea.ink)
+            }
+        } header: {
+            SettingsHeader(String(localized: "語音轉文字"))
+        } footer: {
+            Text(String(localized: "可以改用自己的伺服器，或任何與 OpenAI 相容的語音轉文字服務。"))
+                .font(.system(size: 14))
+                .foregroundStyle(Color.haze)
+        }
+        .listRowBackground(Color.white.opacity(0.62))
+    }
+
+    private var usesEndpoint: Binding<Bool> {
+        Binding { setup.endpoint?.isEnabled == true } set: { setup.endpoint?.isEnabled = $0 }
+    }
+
     private var accountSection: some View {
         Section {
             if let login = setup.login {
@@ -119,7 +153,7 @@ struct SettingsPage: View {
                     Text(login.email ?? String(localized: "已登入 ChatGPT")).lineLimit(1).truncationMode(.middle)
                 }
                 Button(String(localized: "登出"), role: .destructive) { confirmingSignOut = true }
-                    .confirmationDialog(String(localized: "登出後，改用 Apple 聽寫。"), isPresented: $confirmingSignOut, titleVisibility: .visible) {
+                    .confirmationDialog(signOutNote, isPresented: $confirmingSignOut, titleVisibility: .visible) {
                         Button(String(localized: "登出"), role: .destructive) { Task { await setup.signOut() } }
                     }
             } else {
@@ -143,6 +177,10 @@ struct SettingsPage: View {
             SettingsHeader(String(localized: "帳號"))
         }
         .listRowBackground(Color.white.opacity(0.62))
+    }
+
+    private var signOutNote: String {
+        setup.usesEndpoint ? String(localized: "登出後，語音仍由自訂端點轉成文字。") : String(localized: "登出後，改用 Apple 聽寫。")
     }
 
     private var mark: some View {

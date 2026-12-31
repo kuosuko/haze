@@ -1,8 +1,9 @@
 import Observation
 import UIKit
 
-/// Tap the pill, talk, tap again: the words are typed. ChatGPT writes them once
-/// signed in to in the app; until then Apple does, on the phone.
+/// Tap the pill, talk, tap again: the words are typed. The user's own endpoint
+/// writes them when there is one, else ChatGPT once signed in to in the app;
+/// until then Apple does, on the phone.
 @MainActor
 @Observable
 final class PillDictation {
@@ -25,7 +26,13 @@ final class PillDictation {
     /// What was typed last, while it still sits right before the cursor.
     private(set) var last: Last?
 
-    /// Whether ChatGPT does the work, or Apple.
+    /// Who turns speech into text.
+    enum Writer: Equatable {
+        case endpoint(SpeechEndpoint), chatGPT, apple
+    }
+
+    private(set) var writer = Writer.chatGPT
+    /// Whether there is ChatGPT to tidy and translate, whoever the writer is.
     private(set) var isSignedIn = true
     /// Tidying and translating without ChatGPT take Apple Intelligence, which
     /// not every phone has.
@@ -145,7 +152,7 @@ final class PillDictation {
         isHearing = false
         phase = .recording(since: .now)
         draft.begin()
-        live.start(isFinal: !isSignedIn)
+        live.start(isFinal: writer == .apple)
         work = Task {
             do {
                 try await mic.start()
@@ -156,6 +163,7 @@ final class PillDictation {
                 isHearing = true
                 haptics.impactOccurred()
                 // The connection opens while the user talks, not after.
+                if case .endpoint(let endpoint) = writer { Task { await SpeechRoute.warmUp([endpoint]) } }
                 await refreshUsage(force: true)
             } catch {
                 // So is ✕ while it was still starting, not a failure.
@@ -190,7 +198,7 @@ final class PillDictation {
         work = Task {
             let samples = await mic.stop()
             draft.close()
-            guard isSignedIn else {
+            guard writer != .apple else {
                 let heard = await live.finished()
                 guard !Task.isCancelled else { return }
                 return await type(samples, heard: heard)
@@ -201,8 +209,8 @@ final class PillDictation {
         }
     }
 
-    /// Apple heard no words, so nothing is sent: given noise, ChatGPT makes
-    /// some up. A longer sound stays, in case Apple was the one who missed it.
+    /// Apple heard no words, so nothing is sent: given noise, ChatGPT and
+    /// Whisper make some up. A longer sound stays, in case Apple was the one who missed it.
     private func dropWordless(_ samples: [Int16]) {
         live.clear()
         let sound = SpeechTrim.trim(Loudness.normalized(samples), sampleRate: MicCapture.sampleRate)
@@ -236,9 +244,10 @@ final class PillDictation {
         return true
     }
 
-    /// Who is there to write and rewrite. Signing in or out happens in the app.
+    /// Who is there to write and rewrite. Both are set up in the app.
     private func lookAround() {
         isSignedIn = ChatGPTLogin.saved != nil
+        writer = if let endpoint = SpeechEndpoint.inUse { .endpoint(endpoint) } else { isSignedIn ? .chatGPT : .apple }
         canRewrite = Rewriting.isPossible(signedIn: isSignedIn)
     }
 
@@ -263,7 +272,7 @@ final class PillDictation {
                 show(String(localized: "沒聽到說話，沒有送出"))
                 return
             }
-            if case Transcriber.Failure.http(_, 429, _) = error {
+            if writer == .chatGPT, case Transcriber.Failure.http(_, 429, _) = error {
                 await refreshUsage(force: true)
                 phase = .pending(String(localized: "ChatGPT 額度已用完"))
             } else {
@@ -273,7 +282,7 @@ final class PillDictation {
     }
 
     private func words(in samples: [Int16], heard: String?) async throws -> (text: String, spoken: String) {
-        let spoken = isSignedIn ? try await transcribed(samples) : try await heardByApple(samples, heard: heard)
+        let spoken = writer == .apple ? try await heardByApple(samples, heard: heard) : try await transcribed(samples)
         let result = await rewrite(spoken, as: style)
         try Task.checkCancellation()
         if let target {
@@ -283,6 +292,8 @@ final class PillDictation {
         } else if tone != nil, !result.polished {
             show(String(localized: "改寫失敗，已輸入原文"))
         }
+        // An endpoint's own words are left as it wrote them.
+        if case .endpoint = writer, !result.polished { return (result.text, spoken) }
         return (writing.written(result.text), spoken)
     }
 
@@ -297,6 +308,9 @@ final class PillDictation {
         let speech = SpeechTrim.trim(Loudness.normalized(samples), sampleRate: MicCapture.sampleRate)
         guard speech.hasSpeech else { throw Transcriber.Failure.emptyResult }
         let wav = WAV.encode(speech.samples, sampleRate: MicCapture.sampleRate)
+        if case .endpoint(let endpoint) = writer {
+            return try await SpeechRoute.transcribe(wav, filename: "speech.wav", with: endpoint, apiKey: endpoint.apiKey)
+        }
         return try await ChatGPTSpeech.transcribe(wav, filename: "speech.wav", traditionalChinese: writing.writesTraditional,
                                                   timeout: 20, retriesOnce: true, trace: nil)
     }
@@ -423,6 +437,7 @@ final class PillDictation {
 
     func pose(isSignedIn: Bool, canRewrite: Bool) {
         self.isSignedIn = isSignedIn
+        writer = isSignedIn ? .chatGPT : .apple
         self.canRewrite = canRewrite
     }
 

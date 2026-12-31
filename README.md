@@ -3,7 +3,7 @@
 <img src="docs/images/haze-banner-en.png" width="840" alt="Haze. You talk, I type.">
 
 **A dictation keyboard for iPhone with one button.** Tap, talk, tap again: the words are in whatever app you are using.<br>
-It runs on the ChatGPT account you already have, or on Apple's dictation without one. No API key, no server, no subscription of its own.
+It runs on the ChatGPT account you already have, on Apple's dictation without one, or on a speech-to-text server of your choice. No API key needed, no subscription of its own.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-8fb4de?style=flat-square)](LICENSE)
 [![iOS 26+](https://img.shields.io/badge/iOS-26%2B-14263d?style=flat-square&logo=apple&logoColor=white)](#build-it)
@@ -30,6 +30,7 @@ It runs on the ChatGPT account you already have, or on Apple's dictation without
 |---|---|
 | **Dictation with ChatGPT** | Works. Used on one iPhone Duo with iOS 27 |
 | **Dictation with Apple, no account** | Works. Used on an iPhone |
+| **Dictation with a custom endpoint** | Built. Tried only in the simulator, against a test server |
 | **Tidying and translating** | Built for both ways. The translations have not been checked by native speakers |
 | **Interface in 13 languages** | Done. All but Traditional Chinese translated by AI |
 | **Download** | None yet. [Build it](#build-it) with Xcode |
@@ -44,12 +45,13 @@ The iPhone's own dictation often trips when a sentence mixes two languages, and 
 |---|---|
 | **Types what you say** | In the language you speak. A draft from Apple's on-device transcriber appears while you talk; ChatGPT's version is what gets typed |
 | **Works without an account** | Not signed in, Apple's transcriber writes the text and nothing leaves the phone. Tidying and translating then need an iPhone with Apple Intelligence |
+| **Custom endpoint** | Use your own server, or any speech-to-text service compatible with OpenAI's API. See [Custom endpoint](#custom-endpoint) |
 | **Tidies** | Filler words out, punctuation in. One tap for the last sentence, or a style that does all of them. One more tap brings back what you said |
 | **Translates** | Speak one language, type another: 14 to choose from |
 | **Changes your style** | Formal, Classical Chinese, or like an anime hero with a dark power sealed inside. Tell Haze what you want to sound like; it words the instruction and shows you an example before you keep it. Works together with a translation |
 | **Keeps quiet** | Nothing is sent when nobody speaks |
 | **Loses nothing** | A recording that was cut off or failed to send stays on the phone, ready to try again |
-| **Writes Traditional Chinese** | Always, with no switch to find, unless the phone itself is set to Simplified |
+| **Writes Traditional Chinese** | Always, with no switch to find, unless the phone itself is set to Simplified or you use a custom endpoint |
 | **Shows what's left** | How much of your ChatGPT plan remains, and when it resets. It is shared with your use of Codex |
 
 <img src="docs/images/haze-states-en.png" width="840" alt="Three states of the keyboard: rewriting a sentence in the Chosen One style, a style and a language chosen together, and dark mode">
@@ -73,6 +75,22 @@ There is no App Store version. [Build it](#build-it) with Xcode, open Haze, and 
 
 If OpenAI's page gets you nowhere, close it and Haze offers a code to enter instead. That way needs device code login turned on in ChatGPT's security settings.
 
+## Custom endpoint
+
+Tap the cloud on the home page for settings, then add the endpoint under **Speech to text**:
+
+| Field | What goes in it |
+|---|---|
+| **Address** | Up to and including `/v1`, such as `https://api.groq.com/openai/v1` or `http://192.168.1.10:8080/v1` |
+| **API key** | Empty if the server needs none. Kept in the phone's keychain |
+| **Model** | `whisper-1` when left empty |
+
+- The server has to speak OpenAI's `POST /v1/audio/transcriptions`: a multipart form with `file` (16 kHz mono WAV), `model`, `response_format=json` and `temperature`, answered with `{"text": "…"}`.
+- **Test connection** sends one second of silence, to check the address, key and model.
+- Plain `http` works on your local network. Any other address needs `https`.
+- The text is typed as the server returns it. Chinese is not converted to Traditional.
+- While it is switched on, every recording goes to this endpoint, and never to ChatGPT instead if it fails. Tidying, translating and styles still use ChatGPT or Apple Intelligence.
+
 ## How it works
 
 ```mermaid
@@ -81,9 +99,11 @@ flowchart LR
     mic --> check{"Any speech?"}
     draft --> check
     check -- "no" --> drop["Nothing is sent"]
+    check -- "yes, custom endpoint" --> own["Your endpoint<br/>transcribes"]
     check -- "yes, signed in" --> gpt["ChatGPT<br/>transcribes"]
     check -- "yes, no account" --> apple["Apple's transcriber<br/>on the phone"]
     apple --> tidy
+    own --> tidy
     gpt --> tidy["Tidy, translate or restyle<br/>(optional)"]
     tidy --> field["The text field<br/>you are in"]
 ```
@@ -95,7 +115,7 @@ flowchart LR
 
 ## Your words, and where they go
 
-- **Recordings** go from your phone straight to OpenAI when you tap Done, if you are signed in. Without a sign-in they never leave the phone, and neither does the live draft.
+- **Recordings** go from your phone straight to OpenAI when you tap Done, if you are signed in. Without a sign-in they never leave the phone. With a custom endpoint they go only to the address you entered. The live draft always stays on the phone.
 - **Your password** is typed on OpenAI's page. Haze never sees it.
 - **The sign-in** is kept in the phone's keychain, shared only between the app and its keyboard.
 - **No one else is involved.** No server of ours, no analytics, no account with us.

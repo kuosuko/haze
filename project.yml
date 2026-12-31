@@ -53,6 +53,10 @@ targets:
         # Only Apple's own https and keychain.
         ITSAppUsesNonExemptEncryption: false
         NSMicrophoneUsageDescription: 按下「Haze」鍵盤的按鈕時收音，把你說的話轉成文字。
+        # A server of one's own, at home: plain http there, and nowhere else.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: 自訂端點在區域網路上時，把錄音傳過去轉成文字。
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
   # The way through Settings, in the Dynamic Island.
@@ -102,6 +106,10 @@ targets:
         HazeAppGroup: group.$(BUNDLE_ID_PREFIX).pill
         HazeKeychainGroup: $(AppIdentifierPrefix)$(BUNDLE_ID_PREFIX).pill.shared
         NSMicrophoneUsageDescription: 按下按鈕時收音，把你說的話轉成文字。
+        # A server of one's own, at home: plain http there, and nowhere else.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: 自訂端點在區域網路上時，把錄音傳過去轉成文字。
         CADisableMinimumFrameDurationOnPhone: true
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service

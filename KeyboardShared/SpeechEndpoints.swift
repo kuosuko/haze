@@ -104,7 +104,7 @@ enum SpeechRoute {
             let isLast = index == usable.count - 1
             trace?.note("→ \(endpoint.displayName)")
             do {
-                return try await transcribe(audio, filename: filename, with: endpoint, language: language,
+                return try await transcribe(audio, filename: filename, with: endpoint, apiKey: endpoint.apiKey, language: language,
                                             traditionalChinese: traditionalChinese,
                                             timeout: isLast ? 15 : fallbackTimeout, retriesOnce: isLast, trace: trace)
             } catch Transcriber.Failure.emptyResult {
@@ -121,7 +121,7 @@ enum SpeechRoute {
 
     /// One endpoint. When it says the model is gone, asks which it offers now
     /// and tries once more with one of those.
-    private static func transcribe(_ audio: Data, filename: String, with endpoint: SpeechEndpoint,
+    static func transcribe(_ audio: Data, filename: String, with endpoint: SpeechEndpoint, apiKey key: String,
                                    language: String?, traditionalChinese: Bool,
                                    timeout: TimeInterval, retriesOnce: Bool,
                                    trace: NetworkTrace?) async throws -> Answer {
@@ -131,7 +131,6 @@ enum SpeechRoute {
             return Answer(text: text, endpoint: endpoint)
         }
         guard let provider = endpoint.provider else { throw NoEndpoint() }
-        let key = endpoint.apiKey
         var transcriber = Transcriber(provider: provider, apiKey: key, language: language, model: endpoint.model)
         transcriber.traditionalChinese = traditionalChinese
         transcriber.timeout = timeout

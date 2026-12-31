@@ -67,10 +67,11 @@ struct PillHome: View {
     private var remaining: some View {
         if setup.login == nil {
             VStack(spacing: 10) {
-                Text(String(localized: "Apple 聽寫"))
+                Text(setup.usesEndpoint ? String(localized: "自訂端點") : String(localized: "Apple 聽寫"))
                     .font(.system(size: 32, weight: .bold))
                     .accessibilityAddTraits(.isHeader)
-                Text(String(localized: "在手機上轉成文字，不需要帳號。\n登入 ChatGPT，中英夾雜也聽得準。"))
+                Text(setup.usesEndpoint ? setup.endpoint?.displayName ?? ""
+                     : String(localized: "在手機上轉成文字，不需要帳號。\n登入 ChatGPT，中英夾雜也聽得準。"))
                     .font(.system(size: 17))
                     .lineSpacing(4)
                     .foregroundStyle(Color.haze)
